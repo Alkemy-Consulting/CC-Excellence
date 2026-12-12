@@ -35,78 +35,9 @@ class ErlangCalculator:
         return (arrival_rate * aht) / 3600
     
     def erlang_c_probability(self, traffic_intensity, num_agents):
-        """
-        Calcola la probabilità di attesa secondo Erlang C
-        Implementazione numericamente stabile per grandi valori
-        
-        Args:
-            traffic_intensity: Intensità di traffico (A)
-            num_agents: Numero di agenti (n)
-            
-        Returns:
-            float: Probabilità di attesa P(W>0)
-        """
-        if num_agents <= traffic_intensity:
-            return 1.0
-            
-        try:
-            # Per valori grandi, usa approssimazione numericamente stabile
-            if traffic_intensity > 50 or num_agents > 100:
-                return self._erlang_c_large_values(traffic_intensity, num_agents)
-            else:
-                return self._erlang_c_direct(traffic_intensity, num_agents)
-                
-        except (OverflowError, ZeroDivisionError, ValueError):
-            # Fallback per casi estremi
-            return self._erlang_c_approximation(traffic_intensity, num_agents)
-    
-    def _erlang_c_direct(self, A, n):
-        """Calcolo diretto per valori piccoli-medi"""
-        numerator = (A ** n) / factorial(n)
-        
-        # Denominatore: sum(A^k/k!) per k=0 to n-1 + A^n/(n!*(n-A))
-        denominator = sum((A ** k) / factorial(k) for k in range(n))
-        final_term = numerator / (n - A)
-        denominator += final_term
-        
-        return final_term / denominator
-    
-    def _erlang_c_large_values(self, A, n):
-        """Calcolo numericamente stabile per valori grandi usando log-space"""
-        from scipy.special import loggamma
-        
-        # Log della probabilità
-        log_num = n * np.log(A) - loggamma(n + 1)
-        
-        # Calcola denominatore in log space
-        log_terms = []
-        for k in range(n):
-            if k == 0:
-                log_terms.append(0)  # log(1)
-            else:
-                log_terms.append(k * np.log(A) - loggamma(k + 1))
-        
-        # Termine finale
-        log_final_term = log_num - np.log(n - A)
-        log_terms.append(log_final_term)
-        
-        # Log-sum-exp trick per stabilità
-        max_log = max(log_terms)
-        sum_exp = sum(np.exp(log_term - max_log) for log_term in log_terms)
-        
-        return np.exp(log_final_term - max_log) / sum_exp
-    
-    def _erlang_c_approximation(self, A, n):
-        """Approssimazione per casi estremi"""
-        rho = A / n  # Occupazione
-        if rho > 0.99:
-            return 1.0
-        elif rho < 0.01:
-            return 0.0
-        else:
-            # Approssimazione basata su occupazione
-            return max(0, min(1, (rho - 0.5) * 2))
-    
+        from modules.capacity_sizing_engine import erlang_c
+        return erlang_c(traffic_intensity, num_agents)
+
     def service_level(self, traffic_intensity, num_agents, target_time, aht):
         """
         Calcola il Service Level (% chiamate risposte entro target_time)
@@ -178,25 +109,12 @@ class ErlangCalculator:
         if traffic_intensity <= 0:
             return 1, 1.0, 0.0, 0.0
         
-        # Inizia dal minimo teorico
-        min_agents = max(1, int(np.ceil(traffic_intensity * 1.1)))
-        
-        for num_agents in range(min_agents, min_agents + 100):
-            sl = self.service_level(traffic_intensity, num_agents, answer_time_target, aht)
-            occ = self.occupancy(traffic_intensity, num_agents)
-            asa = self.average_speed_answer(traffic_intensity, num_agents, aht)
-            
-            # Verifica se tutti i vincoli sono soddisfatti
-            if sl >= service_level_target and occ <= max_occupancy:
-                return num_agents, sl, occ, asa
-            
-            # Protezione contro occupazione troppo bassa (spreco risorse)
-            if occ < 0.05:
-                return num_agents, sl, occ, asa
-        
-        # Se non trova soluzione ottimale, restituisce ultimo tentativo
-        return num_agents, sl, occ, asa
-    
+        from modules.capacity_sizing_engine import find_min_agents_for_sl
+        n = find_min_agents_for_sl(traffic_intensity, aht, service_level_target * 100,
+                                   answer_time_target, max_occupancy * 100)
+        return (n, self.service_level(traffic_intensity, n, answer_time_target, aht),
+                traffic_intensity / n, self.average_speed_answer(traffic_intensity, n, aht))
+
     def erlang_a_agents(self, arrival_rate, aht, patience, service_level_target,
                        answer_time_target, max_occupancy=0.85):
         """
@@ -214,70 +132,50 @@ class ErlangCalculator:
             tuple: (agenti_necessari, service_level_ottenuto, occupazione, asa, abandon_rate)
         """
         if arrival_rate <= 0 or patience <= 0:
-            return self.erlang_c_agents(arrival_rate, aht, service_level_target, 
-                                      answer_time_target, max_occupancy)
-        
-        traffic_intensity = self.calculate_traffic_intensity(arrival_rate, aht)
-        
-        # Inizia con soluzione Erlang C
-        base_agents, _, _, _ = self.erlang_c_agents(
-            arrival_rate, aht, service_level_target, answer_time_target, max_occupancy
-        )
-        
-        # Cerca soluzione ottimale considerando abbandoni
-        for num_agents in range(max(1, base_agents - 3), base_agents + 10):
-            sl, abandon_rate = self._erlang_a_metrics(
-                traffic_intensity, num_agents, aht, patience, answer_time_target
-            )
-            occ = self.occupancy(traffic_intensity, num_agents)
-            asa = self._erlang_a_asa(traffic_intensity, num_agents, aht, patience)
-            
-            # Verifica vincoli
-            if sl >= service_level_target and occ <= max_occupancy:
-                return num_agents, sl, occ, asa, abandon_rate
-        
-        # Fallback alla soluzione Erlang C
-        sl, abandon_rate = self._erlang_a_metrics(
-            traffic_intensity, base_agents, aht, patience, answer_time_target
-        )
-        occ = self.occupancy(traffic_intensity, base_agents)
-        asa = self._erlang_a_asa(traffic_intensity, base_agents, aht, patience)
-        
-        return base_agents, sl, occ, asa, abandon_rate
-    
+            return (*self.erlang_c_agents(arrival_rate, aht, service_level_target,
+                                          answer_time_target, max_occupancy), 0.0)
+        load = self.calculate_traffic_intensity(arrival_rate, aht)
+        if not 0 < max_occupancy <= 1 or not 0 < service_level_target < 1 or load <= 0:
+            raise ValueError("Invalid Erlang A inputs")
+        # At least the target share must be served, even with abandonment.
+        start = max(1, int(np.ceil(load * service_level_target / max_occupancy)))
+        for n in range(start, start + 500):
+            sl, loss, asa = self._queue_a(load, n, aht, patience, answer_time_target)
+            occupancy = load * (1 - loss) / n
+            if sl >= service_level_target and occupancy <= max_occupancy:
+                return n, sl, occupancy, asa, loss
+        raise ValueError("Erlang A target outside search range")
+
+    @staticmethod
+    def _queue_a(load, n, aht, patience, target):
+        """Stationary M/M/n+M. SL counts offered calls, ASA only answered calls."""
+        from scipy.special import betainc, digamma, softmax
+        # Birth/death weights, with abandonment only above n busy servers.
+        logs = [0.]
+        for k in range(1, 100001):
+            rate = min(k, n) + max(k - n, 0) * aht / patience
+            logs.append(logs[-1] + np.log(load / rate))
+            if k >= n and rate > load and logs[-1] < -36:
+                break
+        else:
+            raise ValueError("Erlang A tail did not converge")
+        probabilities = softmax(logs)
+        immediate = probabilities[:n].sum()
+        # At position j service competes with j patience clocks.
+        j = np.arange(1, len(logs) - n + 1)
+        b = n * patience / aht
+        answered = probabilities[n:] * b / (b + j)
+        served = immediate + answered.sum()
+        cdf = betainc(j, b + 1, -np.expm1(-target / patience))
+        waits = patience * (digamma(b + j + 1) - digamma(b + 1))
+        return immediate + answered @ cdf, max(0., 1 - served), answered @ waits / served
+
     def _erlang_a_metrics(self, traffic_intensity, num_agents, aht, patience, target_time):
-        """Calcola metriche Erlang A considerando abbandoni"""
-        if num_agents <= traffic_intensity:
-            return 0.0, 0.95  # Alta percentuale di abbandoni
-        
-        prob_wait = self.erlang_c_probability(traffic_intensity, num_agents)
-        
-        # Tasso di abbandono
-        abandon_rate = prob_wait * (1 - np.exp(-target_time / patience))
-        
-        # Service Level corretto per abbandoni
-        sl = 1 - prob_wait * np.exp(-(num_agents - traffic_intensity) * target_time / aht)
-        
-        return sl, abandon_rate
-    
+        return self._queue_a(traffic_intensity, num_agents, aht, patience, target_time)[:2]
+
     def _erlang_a_asa(self, traffic_intensity, num_agents, aht, patience):
-        """Calcola ASA per Erlang A"""
-        if num_agents <= traffic_intensity:
-            return float('inf')
-        
-        prob_wait = self.erlang_c_probability(traffic_intensity, num_agents)
-        
-        if prob_wait == 0:
-            return 0.0
-        
-        # ASA corretto per effetto abbandoni
-        effective_waiting = prob_wait * (1 - np.exp(-patience / aht))
-        
-        if effective_waiting == 0:
-            return 0.0
-        
-        return (effective_waiting * aht) / (num_agents - traffic_intensity)
-    
+        return self._queue_a(traffic_intensity, num_agents, aht, patience, 0)[2]
+
     def sensitivity_analysis(self, arrival_rate, aht, service_level_target,
                            answer_time_target, patience=None, max_occupancy=0.85,
                            agent_range=None):

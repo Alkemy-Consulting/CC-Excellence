@@ -68,18 +68,13 @@ def erlang_b(intensity: float, agents: int) -> float:
     
     Returns: frazione di chiamate perse (0-1)
     """
-    if agents < intensity:
-        return 1.0
-    
-    numerator = (intensity ** agents) / np.math.factorial(agents)
-    denominator = sum(
-        (intensity ** k) / np.math.factorial(k) 
-        for k in range(int(agents) + 1)
-    )
-    
-    if denominator == 0:
-        return 1.0
-    return numerator / denominator
+    if not np.isfinite(intensity) or intensity < 0 or agents < 0:
+        raise ValueError("Invalid traffic or staffing")
+    blocking = 1.0
+    for n in range(1, agents + 1):
+        traffic = intensity * blocking
+        blocking = traffic / (n + traffic)
+    return blocking
 
 
 def erlang_c(intensity: float, agents: int) -> float:
@@ -91,11 +86,13 @@ def erlang_c(intensity: float, agents: int) -> float:
     
     Returns: probabilità che una chiamata debba attendere (0-1)
     """
+    if intensity == 0:
+        return 0.0
     if agents <= intensity:
         return 1.0
     
     erlang_b_val = erlang_b(intensity, agents)
-    denom = erlang_b_val + (1 - erlang_b_val) * (agents - intensity)
+    denom = erlang_b_val + (1 - erlang_b_val) * (1 - intensity / agents)
     
     if denom == 0:
         return 1.0
@@ -120,8 +117,10 @@ def service_level(intensity: float, agents: int, threshold_sec: float, aht_sec: 
     
     # Fattore di exponential decay per attesa
     k = (agents - intensity) / aht_sec
-    if k <= 0:
+    if intensity == 0:
         return 1.0
+    if k <= 0:
+        return 0.0
     
     sl_frac = 1 - pw * np.exp(-k * threshold_sec)
     return max(0.0, min(1.0, sl_frac))
@@ -139,6 +138,8 @@ def average_speed_answer(intensity: float, agents: int, aht_sec: float) -> float
     """
     pw = erlang_c(intensity, agents)
     
+    if intensity == 0:
+        return 0.0
     if agents <= intensity or aht_sec <= 0:
         return float('inf')
     
@@ -158,12 +159,17 @@ def find_min_agents_for_sl(
     """
     Trova il numero minimo di agenti per raggiungere SL target e occupancy max.
     
-    Returns: numero di agenti, o max_search se non trovato
+    Returns: numero di agenti, raises ValueError if infeasible
     """
     sl_target_frac = sl_target_pct / 100.0
     occupancy_max_frac = occupancy_max_pct / 100.0
     
-    for n in range(1, max_search):
+    if intensity == 0:
+        return 0
+    if not 0 < occupancy_max_frac <= 1 or not np.isfinite(intensity) or intensity < 0 or aht_sec <= 0:
+        raise ValueError("Invalid occupancy, traffic or handling time")
+    start = max(int(intensity) + 1, int(np.ceil(intensity / occupancy_max_frac)))
+    for n in range(start, start + max_search):
         occupancy = intensity / n
         if occupancy > occupancy_max_frac:
             continue
@@ -172,7 +178,7 @@ def find_min_agents_for_sl(
         if sl >= sl_target_frac:
             return n
     
-    return max_search
+    raise ValueError("Staffing target not reached within search limit")
 
 
 def find_min_agents_for_asa(
@@ -185,11 +191,16 @@ def find_min_agents_for_asa(
     """
     Trova il numero minimo di agenti per raggiungere ASA target e occupancy max.
     
-    Returns: numero di agenti, o max_search se non trovato
+    Returns: numero di agenti, raises ValueError if infeasible
     """
     occupancy_max_frac = occupancy_max_pct / 100.0
     
-    for n in range(1, max_search):
+    if intensity == 0:
+        return 0
+    if not 0 < occupancy_max_frac <= 1 or not np.isfinite(intensity) or intensity < 0 or aht_sec <= 0:
+        raise ValueError("Invalid occupancy, traffic or handling time")
+    start = max(int(intensity) + 1, int(np.ceil(intensity / occupancy_max_frac)))
+    for n in range(start, start + max_search):
         occupancy = intensity / n
         if occupancy > occupancy_max_frac:
             continue
@@ -198,7 +209,7 @@ def find_min_agents_for_asa(
         if asa <= asa_target_sec:
             return n
     
-    return max_search
+    raise ValueError("Staffing target not reached within search limit")
 
 
 # ============================================================================
@@ -394,21 +405,41 @@ class CapacitySizingEngine:
     def calculate_capacity(
         self,
         deterministic_params: Optional[DeterministicParams] = None,
-        erlang_params: Optional[ErlangParams] = None
+        erlang_params: Optional[ErlangParams] = None,
+        slot_duration_min: float = 30,
+        patience_sec: Optional[float] = None
     ) -> pd.DataFrame:
         """
         Calcola capacity sizing in base al modello selezionato.
         """
         # Applica crescita
-        df = self.apply_growth()
+        df = self.volumes_df.copy()
         
         # Calcola λ
-        df = self.calculate_arrival_rate(df)
+        if df.empty or slot_duration_min <= 0 or not {"queue_name", "volume", "slot_time", "day"} <= set(df):
+            raise ValueError("Provide non-empty queue, slot, day and volume data")
+        df = self.apply_growth()
+        df["aht_eff"] = df.queue_name.map({k: v.aht_sec + v.acw_sec for k, v in self.queues_config.items()})
+        if not np.isfinite(df[["volume", "aht_eff"]]).all().all() or (df.volume < 0).any() or (df.aht_eff <= 0).any():
+            raise ValueError("Check queue settings, handling times and volumes")
+        df = self.calculate_arrival_rate(df, slot_duration_min)
         
         # Aggrega se necessario
         df = self.aggregate_queues(df)
         
         # Calcola N secondo modello
+        if patience_sec is not None:
+            from modules.erlang_module import ErlangCalculator
+            if patience_sec <= 0 or erlang_params is None or self.model != CapacityModel.ERLANG_SL:
+                raise ValueError("Erlang A requires positive patience and a service level target")
+            calculator = ErlangCalculator()
+            df["intensity"] = df.lambda_per_hour * df.aht_eff / 3600
+            rows = [calculator.erlang_a_agents(row.lambda_per_hour, row.aht_eff, patience_sec,
+                    erlang_params.sl_target_pct / 100, erlang_params.sl_threshold_sec,
+                    erlang_params.occupancy_max_pct / 100) for row in df.itertuples()]
+            df[["agents_required", "sl_actual", "occupancy", "asa_actual", "abandonment_pct"]] = pd.DataFrame(rows, index=df.index)
+            df[["sl_actual", "abandonment_pct"]] *= 100
+            return df
         if self.model == CapacityModel.DETERMINISTIC:
             if deterministic_params is None:
                 raise ValueError("DeterministicParams required for DETERMINISTIC model")

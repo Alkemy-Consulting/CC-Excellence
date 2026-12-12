@@ -12,7 +12,7 @@ FUNZIONALITÀ:
 
 import numpy as np
 import pandas as pd
-from scipy.special import factorial
+from modules.capacity_sizing_engine import erlang_c, find_min_agents_for_sl, service_level as achieved_sl
 from typing import Dict, List, Tuple, Optional, Any
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -102,74 +102,8 @@ class ErlangCInboundCalculator:
         return (arrival_rate * aht_seconds) / 3600
     
     def erlang_c_formula(self, traffic_intensity: float, agents: int) -> float:
-        """
-        Calcola la probabilità di attesa Erlang C
-        
-        PW = (A^N / N!) / ((A^N/N!) × (N/(N-A)) + Σ(A^k/k!) per k=0 a N-1)
-        
-        Implementazione numericamente stabile
-        """
-        if agents <= traffic_intensity:
-            return 1.0
-        
-        if agents < 1:
-            return 1.0
-        
-        try:
-            # Usa log-space per grandi valori
-            if traffic_intensity > 50 or agents > 100:
-                return self._erlang_c_log_space(traffic_intensity, agents)
-            else:
-                return self._erlang_c_direct(traffic_intensity, agents)
-        except:
-            return self._erlang_c_approximation(traffic_intensity, agents)
-    
-    def _erlang_c_direct(self, A: float, N: int) -> float:
-        """Calcolo diretto per valori piccoli-medi"""
-        # Numeratore: A^N / N!
-        numerator = (A ** N) / factorial(N)
-        
-        # Denominatore: Σ(A^k/k!) + (A^N / N!) × (N / (N-A))
-        sum_part = sum((A ** k) / factorial(k) for k in range(N))
-        final_term = numerator / (N - A)
-        denominator = sum_part + final_term
-        
-        if denominator == 0:
-            return 1.0
-        
-        return final_term / denominator
-    
-    def _erlang_c_log_space(self, A: float, N: int) -> float:
-        """Calcolo in log-space per stabilità numerica"""
-        from scipy.special import loggamma
-        
-        # Log del numeratore
-        log_num = N * np.log(A) - loggamma(N + 1)
-        
-        # Calcola log dei termini della somma
-        log_terms = []
-        for k in range(N):
-            if k == 0:
-                log_terms.append(0)
-            else:
-                log_terms.append(k * np.log(A) - loggamma(k + 1))
-        
-        # Termine finale in log-space
-        log_final = log_num - np.log(N - A)
-        log_terms.append(log_final)
-        
-        # Log-sum-exp trick
-        max_log = max(log_terms)
-        sum_exp = sum(np.exp(log_t - max_log) for log_t in log_terms)
-        
-        return np.exp(log_final - max_log) / sum_exp
-    
-    def _erlang_c_approximation(self, A: float, N: int) -> float:
-        """Approssimazione per casi estremi"""
-        if N <= A:
-            return 1.0
-        return (N * A) / (N * A + (N - A))
-    
+        return erlang_c(traffic_intensity, agents)
+
     def calculate_agents_needed(self, 
                                arrival_rate: float,
                                aht_seconds: float,
@@ -193,29 +127,15 @@ class ErlangCInboundCalculator:
         """
         A = self.calculate_traffic_intensity(arrival_rate, aht_seconds)
         
-        # Calcola agenti per occupancy max
-        agents_occupancy = max(1, int(np.ceil(A / max_occupancy)))
-        
-        # Calcola agenti per SL
-        agents_sl = self._calculate_agents_for_sl(A, service_level, answer_time_seconds, aht_seconds)
-        
-        # Prende il massimo tra i due vincoli
-        agents_base = max(agents_occupancy, agents_sl)
-        
-        # Applica shrinkage
-        agents_final = max(1, int(np.ceil(agents_base / (1 - shrinkage))))
-        
-        # Calcola metriche finali
-        occupancy_actual = A / agents_base if agents_base > 0 else 0
-        pw = self.erlang_c_formula(A, agents_base)
-        
-        # Calcola SL raggiunto
-        if pw > 0:
-            asm = self._calculate_asm(A, agents_base, aht_seconds)
-            sl_achieved = self._calculate_service_level(pw, asm, answer_time_seconds, aht_seconds)
-        else:
-            sl_achieved = 1.0
-        
+        if not 0 <= shrinkage < 1:
+            raise ValueError("Shrinkage must be in [0, 1)")
+        agents_base = find_min_agents_for_sl(A, aht_seconds, service_level * 100,
+                                             answer_time_seconds, max_occupancy * 100)
+        agents_final = int(np.ceil(agents_base / (1 - shrinkage)))
+        occupancy_actual = A / agents_base if agents_base else 0
+        pw = erlang_c(A, agents_base)
+        sl_achieved = achieved_sl(A, agents_base, answer_time_seconds, aht_seconds)
+
         return {
             'agents_needed_base': agents_base,
             'agents_needed_final': agents_final,
@@ -226,41 +146,6 @@ class ErlangCInboundCalculator:
             'shrinkage_applied': shrinkage,
         }
     
-    def _calculate_agents_for_sl(self, A: float, target_sl: float, answer_time_s: float, aht_s: float, max_agents: int = 200) -> int:
-        """Calcola agenti necessari per raggiungere il SL target"""
-        for agents in range(1, max_agents):
-            pw = self.erlang_c_formula(A, agents)
-            if pw > 0:
-                asm = self._calculate_asm(A, agents, aht_s)
-                sl = self._calculate_service_level(pw, asm, answer_time_s, aht_s)
-                if sl >= target_sl:
-                    return agents
-        return max_agents
-    
-    def _calculate_asm(self, A: float, N: int, aht_seconds: float) -> float:
-        """Calcola Average Speed to Answer (ASA) in secondi"""
-        pw = self.erlang_c_formula(A, N)
-        if N > A and pw > 0:
-            return (aht_seconds * A) / (N - A) * pw
-        return 0
-    
-    def _calculate_service_level(self, pw: float, asm: float, answer_time_s: float, aht_s: float) -> float:
-        """Calcola il Service Level raggiunto"""
-        if asm <= 0:
-            return 1.0
-        
-        # SL = 1 - PW × e^(-(N-A)/AHT × t)
-        # Approssimazione semplificata per ASA
-        try:
-            # Se ASA > answer_time, allora non si raggiunge il SL
-            if asm > answer_time_s:
-                factor = np.exp(-(answer_time_s / max(asm, 0.001)))
-                return max(0, 1 - pw * (1 - factor))
-            else:
-                return 1.0
-        except:
-            return 1.0
-
 
 class ErlangInboundDiagnostic:
     """Diagnostica completa per Erlang Inbound"""
@@ -301,13 +186,15 @@ class ErlangInboundDiagnostic:
             day_results = self._calculate_day_results(
                 df, slot_column, day,
                 aht_seconds, service_level, answer_time_seconds, 
-                max_occupancy, shrinkage
+                max_occupancy, shrinkage, slot_interval.minutes
             )
             
             results_by_day[day] = day_results
             all_results.extend(day_results)
         
         # Aggrega risultati
+        if not all_results:
+            return {"error": "No valid positive volumes found"}
         results_df = pd.DataFrame(all_results)
         
         return {
@@ -321,7 +208,7 @@ class ErlangInboundDiagnostic:
     
     def _calculate_day_results(self, df: pd.DataFrame, slot_col: str, day_col: str,
                               aht_s: float, sl: float, answer_time_s: float,
-                              max_occ: float, shrinkage: float) -> List[Dict]:
+                              max_occ: float, shrinkage: float, minutes: int) -> List[Dict]:
         """Calcola risultati per un giorno specifico"""
         results = []
         
@@ -334,7 +221,7 @@ class ErlangInboundDiagnostic:
                     continue
                 
                 # Calcola arrival rate (volume per slot)
-                arrival_rate = volume  # Già nel formato del volume dello slot
+                arrival_rate = volume * 60 / minutes
                 
                 # Calcola con Erlang C
                 calc_result = self.calc.calculate_agents_needed(

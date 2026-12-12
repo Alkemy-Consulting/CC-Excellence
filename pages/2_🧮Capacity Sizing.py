@@ -46,8 +46,8 @@ if 'volumes_df' not in st.session_state:
     st.session_state.volumes_df = None
 if 'queues_available' not in st.session_state:
     st.session_state.queues_available = []
-if 'data_loaded' not in st.session_state:
-    st.session_state.data_loaded = False
+if 'capacity_loaded' not in st.session_state:
+    st.session_state.capacity_loaded = False
 if 'capacity_results_available' not in st.session_state:
     st.session_state.capacity_results_available = False
 if 'last_capacity_results' not in st.session_state:
@@ -140,6 +140,7 @@ def export_capacity_results(capacity_df: pd.DataFrame, fte_results: Dict) -> byt
     output = io.BytesIO()
     
     with pd.ExcelWriter(output, engine='openpyxl') as writer:
+        pd.DataFrame([fte_results["settings"]]).to_excel(writer, sheet_name="Parameters", index=False)
         capacity_df.to_excel(writer, sheet_name='Capacity per Slot', index=False)
         
         # FTE summary
@@ -179,7 +180,7 @@ with st.sidebar:
         with st.expander("📂 File Upload", expanded=False):
             uploaded_file = st.file_uploader(
                 "Choose an Excel file",
-                type=['xlsx', 'xls'],
+                type=['xlsx'],
                 help="Upload your volume data file. Each sheet represents a queue, first column = time slots (HH:MM), other columns = volumes per day"
             )
             
@@ -191,41 +192,26 @@ with st.sidebar:
                     st.error(f"❌ Error loading file: {str(e)}")
     
     # Save to session state
+    st.session_state.capacity_loaded = False
+    if volumes_df is not None and volumes_df.empty:
+        st.error("Provide at least one time slot and one numeric day column.")
+        st.stop()
     if volumes_df is not None:
         st.session_state.volumes_df = volumes_df
         st.session_state.queues_available = volumes_df['queue_name'].unique().tolist()
-        st.session_state.data_loaded = True
+        st.session_state.capacity_loaded = True
     
     # Only show remaining steps if data is loaded
-    if st.session_state.data_loaded:
+    if st.session_state.capacity_loaded:
         
         # Step 2: Sizing Model Selection
         st.markdown("---")
         st.header("2. Sizing Model")
         
-        # Model dropdown
-        model_name = st.selectbox(
-            "Model",
-            ["Erlang C", "Erlang A", "Other"],
-            help="**Erlang C**: Most common model for inbound contact centers\n\n"
-                 "**Erlang A**: For call abandonment scenarios\n\n"
-                 "**Other**: Additional models"
-        )
-        
-        # Target KPI dropdown
-        target_kpi = st.selectbox(
-            "Target KPI",
-            ["Service Level", "ASA", "Occupancy", "Cost"],
-            help="**Service Level**: % of calls answered within threshold time\n\n"
-                 "**ASA**: Average Speed to Answer in seconds\n\n"
-                 "**Occupancy**: Target occupancy percentage\n\n"
-                 "**Cost**: Cost-based optimization"
-        )
-        
-        # Step 3: Erlang C Parameters (dynamic header based on model selected)
-        st.markdown("---")
-        st.header(f"3. {model_name} Parameters")
-        
+        model_name = st.selectbox("Model", ["Erlang C", "Erlang A"])
+        patience = st.number_input("Mean patience (seconds)", 1, 7200, 120) if model_name == "Erlang A" else None
+        target_kpi = st.selectbox("Target KPI", ["Service Level"] if patience else ["Service Level", "ASA"])
+
         with st.expander(f"⚙️ {model_name} Configuration", expanded=False):
             
             # Service Level target (always shown)
@@ -333,10 +319,19 @@ with st.sidebar:
         # Run Calculation Button
         st.markdown("---")
         
+        scenario = dict(model=model_name, target=target_kpi, patience=patience, sl_pct=sl_target,
+                        threshold_s=target_answer_time, aht_s=aht, acw_s=acw, slot_min=slot_duration,
+                        occupancy_pct=max_occupancy, shrinkage_pct=shrinkage_pct,
+                        weekly_hours=weekly_hours, salary=annual_salary, burden_pct=company_burden,
+                        client=st.session_state.get("client", "Demo"))
+        signature = (scenario, pd.util.hash_pandas_object(volumes_df).sum())
+        if st.session_state.get("capacity_signature") != signature:
+            st.session_state.capacity_results_available = False
+            st.session_state.capacity_signature = signature
         run_button = st.button(
             "🚀 Calculate Capacity Sizing",
             type="primary",
-            key="run_capacity_calc"
+            key="capacity_submit"
         )
         
         if run_button:
@@ -351,12 +346,12 @@ with st.sidebar:
 # ============================================================================
 
 # Main content area - FIXED STATE MANAGEMENT
-if not st.session_state.data_loaded:
+if not st.session_state.capacity_loaded:
     # Initial state: prompt user to load data from the sidebar
     st.markdown("## Capacity Sizing Tool")
     st.info("👈 **Start by loading your volume data or selecting a sample dataset from the sidebar.**")
 
-elif st.session_state.data_loaded and not st.session_state.get('capacity_results_available', False):
+elif st.session_state.capacity_loaded and not st.session_state.get('capacity_results_available', False):
     # Data loaded but no results yet - show data preview
     
     volumes_df = st.session_state.volumes_df
@@ -465,6 +460,7 @@ elif st.session_state.get('capacity_results_available', False):
     with tab1:
         st.markdown("### Staffing Requirements by Time Slot")
         
+        st.metric("Annual staffing cost (EUR)", f"{fte_results['total_fte_required'] * annual_salary * (1 + company_burden / 100):,.0f}")
         # Prepare display columns
         cols_display = ['slot_time', 'queue_name', 'day', 'volume', 'agents_required']
         
@@ -472,6 +468,7 @@ elif st.session_state.get('capacity_results_available', False):
             cols_display.append('occupancy')
         if 'sl_actual' in capacity_results.columns:
             cols_display.append('sl_actual')
+        cols_display.extend(c for c in ['asa_actual', 'abandonment_pct'] if c in capacity_results)
         if 'asa_actual' in capacity_results.columns:
             cols_display.append('asa_actual')
         
@@ -555,8 +552,10 @@ elif st.session_state.get('capacity_results_available', False):
         # Agents required by time slot (aggregated across queues)
         st.markdown("#### Staffing Requirements by Time Slot")
         
+        day = st.selectbox('Day', capacity_results.day.unique())
+        daily = capacity_results[capacity_results.day == day]
         slot_agents = (
-            capacity_results.groupby('slot_time')['agents_required'].sum()
+            daily.groupby('slot_time')['agents_required'].sum()
             .reset_index()
             .sort_values('slot_time')
         )
@@ -580,7 +579,7 @@ elif st.session_state.get('capacity_results_available', False):
         # Volume vs Agents comparison
         st.markdown("#### Volume vs Staffing Comparison")
         
-        slot_comparison = capacity_results.groupby('slot_time').agg({
+        slot_comparison = daily.groupby('slot_time').agg({
             'volume': 'sum',
             'agents_required': 'sum'
         }).reset_index().sort_values('slot_time')
@@ -593,7 +592,7 @@ elif st.session_state.get('capacity_results_available', False):
             mode='lines+markers',
             name='Volume',
             yaxis='y',
-            line=dict(color='#ff7f0e', width=2)
+            line=dict(color='#974600', width=2, dash='dot')
         ))
         
         fig2.add_trace(go.Scatter(
@@ -602,7 +601,7 @@ elif st.session_state.get('capacity_results_available', False):
             mode='lines+markers',
             name='Agents Required',
             yaxis='y2',
-            line=dict(color='#1f77b4', width=2)
+            line=dict(color='#0369A1', width=2)
         ))
         
         fig2.update_layout(
@@ -727,23 +726,16 @@ if st.session_state.get('run_capacity_calc', False):
         queues_config[queue] = QueueConfig(
             name=queue,
             growth_factor=0.0,
-            aht_sec=300,
-            acw_sec=30
+            aht_sec=aht,
+            acw_sec=acw
         )
     
     if not queues_config:
         st.error("❌ Please configure at least one queue.")
         st.stop()
     
-    # Prepare effective AHT
-    for queue_name, config in queues_config.items():
-        volumes_df.loc[
-            volumes_df['queue_name'] == queue_name, 'aht_eff'
-        ] = (config.aht_sec + config.acw_sec) / 60.0  # Convert to minutes
-    
     try:
-        # Get model configuration (these will come from sidebar in actual implementation)
-        model_enum = CapacityModel.ERLANG_SL
+        model_enum = CapacityModel.ERLANG_ASA if target_kpi == "ASA" else CapacityModel.ERLANG_SL
         calc_level_key = "per_coda"
         
         # Instantiate engine
@@ -756,25 +748,25 @@ if st.session_state.get('run_capacity_calc', False):
         
         # Calculate capacity (using sample parameters - will use sidebar values)
         erlang_params = ErlangParams(
-            sl_target_pct=80,
-            sl_threshold_sec=20,
-            occupancy_max_pct=85,
+            sl_target_pct=sl_target,
+            sl_threshold_sec=target_answer_time, asa_target_sec=target_answer_time,
+            occupancy_max_pct=max_occupancy,
             auto_search_enabled=True
         )
         
-        capacity_results = engine.calculate_capacity(erlang_params=erlang_params)
+        capacity_results = engine.calculate_capacity(erlang_params=erlang_params, slot_duration_min=slot_duration, patience_sec=patience)
         
         # Calculate FTE
         fte_params = FTEParams(
-            daily_hours_per_fte=8.0,
+            daily_hours_per_fte=weekly_hours / 5,
             working_days_per_week=5.0,
-            shrinkage_pct=20
+            shrinkage_pct=shrinkage_pct
         )
         
         fte_results = CapacitySizingEngine.calculate_fte(
             capacity_results=capacity_results,
             fte_params=fte_params,
-            slot_duration_min=30
+            slot_duration_min=slot_duration
         )
         
         # Store results in session state
@@ -782,7 +774,8 @@ if st.session_state.get('run_capacity_calc', False):
         st.session_state.last_fte_results = fte_results
         st.session_state.capacity_results_available = True
         st.session_state.calc_level_display = "Per Queue (Separate)"
-        st.session_state.shrinkage_pct = 20
+        st.session_state.shrinkage_pct = shrinkage_pct
+        fte_results["settings"] = scenario
         
         st.rerun()
         
