@@ -1,0 +1,5 @@
+-r ../ccx_engine/requirements.txt
+fastapi>=0.115,<1
+uvicorn>=0.34,<1
+python-multipart>=0.0.22,<1
+reportlab>=4,<6
