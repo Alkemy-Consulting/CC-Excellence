@@ -530,7 +530,7 @@ class ProphetForecaster:
             # Scientific Approach: Train on subset, test on OOS data to get honest metrics
             logger.info("Phase 1: Validation Model (Metrics Calculation)")
             train_size = forecast_config.get('train_size', 0.8)
-            confidence_level = forecast_config.get("confidence_level", 0.95)
+            confidence_level = forecast_config.get("confidence_level", forecast_config.get("confidence_interval", 0.95))
             if confidence_level > 1:
                 confidence_level /= 100
             metrics = dict.fromkeys(("mape", "mae", "rmse", "r2"), np.nan)
