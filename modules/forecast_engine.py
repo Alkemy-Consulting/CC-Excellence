@@ -25,17 +25,17 @@ def normalize_metrics(metrics: Dict[str, Any]) -> Dict[str, Any]:
     All models should return: {mape, mae, rmse, r2}
     """
     if not metrics or not isinstance(metrics, dict):
-        return {'mape': 0.0, 'mae': 0.0, 'rmse': 0.0, 'r2': 0.0}
+        return {'mape': np.nan, 'mae': np.nan, 'rmse': np.nan, 'r2': np.nan}
     
     normalized = {}
     
     # Extract MAPE - handle various naming conventions
     for key in ['mape', 'train_mape', 'MAPE']:
         if key in metrics:
-            normalized['mape'] = float(metrics[key]) if isinstance(metrics[key], (int, float)) else 0.0
+            normalized['mape'] = float(metrics[key]) if isinstance(metrics[key], (int, float)) else np.nan
             break
     if 'mape' not in normalized:
-        normalized['mape'] = 0.0
+        normalized['mape'] = np.nan
     
     # Extract MAE
     for key in ['mae', 'train_mae', 'MAE']:
@@ -189,7 +189,7 @@ def run_auto_select_forecast(df: pd.DataFrame, date_col: str, target_col: str,
                 print(f"DEBUG Auto-Select: {model_name} - forecast_df empty or no metrics")
             
             # Store results even if not perfect (for debugging)
-            if not forecast_df.empty:  # At least have forecast data
+            if is_valid:
                 results[model_name] = {
                     'forecast_df': forecast_df,
                     'metrics': metrics if metrics else {'mape': 100.0, 'mae': 0.0, 'rmse': 0.0, 'r2': 0.0},

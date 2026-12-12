@@ -296,49 +296,13 @@ class HoltWintersCorrected:
             return False
     
     def calculate_robust_mape(self, actual: np.ndarray, predicted: np.ndarray) -> float:
-        """
-        Calcolo robusto del MAPE che gestisce correttamente i valori zero.
-        """
-        actual = np.asarray(actual)
-        predicted = np.asarray(predicted)
-        
-        # Filtra valori zero per evitare divisione per zero
-        non_zero_mask = actual != 0
-        
-        if not np.any(non_zero_mask):
-            # Se tutti i valori actual sono zero, usa SMAPE come alternativa
-            return self.calculate_smape(actual, predicted)
-        
-        # Calcola MAPE solo sui valori non zero
-        mape_values = np.abs((actual[non_zero_mask] - predicted[non_zero_mask]) / actual[non_zero_mask])
-        mape = np.mean(mape_values) * 100
-        
-        # Controlla per valori infiniti o NaN
-        if not np.isfinite(mape):
-            return self.calculate_smape(actual, predicted)
-            
-        return float(mape)
-    
+        from src.modules.utils.metrics_module import compute_all_metrics
+        return compute_all_metrics(actual, predicted)["MAPE"]
+
     def calculate_smape(self, actual: np.ndarray, predicted: np.ndarray) -> float:
-        """
-        Calcolo del SMAPE (Symmetric Mean Absolute Percentage Error) come alternativa robusta al MAPE.
-        """
-        actual = np.asarray(actual)
-        predicted = np.asarray(predicted)
-        
-        numerator = np.abs(actual - predicted)
-        denominator = (np.abs(actual) + np.abs(predicted)) / 2
-        
-        # Evita divisione per zero
-        non_zero_mask = denominator != 0
-        if not np.any(non_zero_mask):
-            return 100.0  # Massimo errore se tutti i denominatori sono zero
-            
-        smape_values = numerator[non_zero_mask] / denominator[non_zero_mask]
-        smape = np.mean(smape_values) * 100
-        
-        return float(smape) if np.isfinite(smape) else 100.0
-    
+        from src.modules.utils.metrics_module import compute_all_metrics
+        return compute_all_metrics(actual, predicted)["SMAPE"]
+
     def _create_fitting_log(self, config: Dict[str, Any], data: pd.Series) -> Dict[str, Any]:
         """
         Crea un log dettagliato del processo di fitting del modello Holt-Winters.

@@ -524,6 +524,11 @@ def perform_arima_backtesting(df: pd.DataFrame, date_col: str, target_col: str,
         return {}
     
     # Split data
+    df = df.copy()
+    df[date_col] = pd.to_datetime(df[date_col])
+    df = df.sort_values(date_col).reset_index(drop=True)
+    if df[date_col].duplicated().any() or not 0 < train_size < 1:
+        raise ValueError("Invalid chronological split")
     split_idx = int(len(df) * train_size)
     train_data = df.iloc[:split_idx].copy()
     test_data = df.iloc[split_idx:].copy()
@@ -554,7 +559,8 @@ def perform_arima_backtesting(df: pd.DataFrame, date_col: str, target_col: str,
         
         mae = mean_absolute_error(test_series, forecast_result)
         rmse = np.sqrt(mean_squared_error(test_series, forecast_result))
-        mape = np.mean(np.abs((test_series - forecast_result) / test_series)) * 100
+        from src.modules.utils.metrics_module import compute_all_metrics
+        mape = compute_all_metrics(test_series, forecast_result)["MAPE"]
         
         metrics = {
             'MAE': mae,

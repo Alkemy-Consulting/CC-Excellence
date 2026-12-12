@@ -2,58 +2,9 @@ import numpy as np
 from sklearn.metrics import mean_absolute_error, mean_squared_error
 
 def compute_metrics(y_true, y_pred, metrics):
-    """
-    Calcola un dizionario di metriche da una lista di nomi.
-    Gestisce edge cases e valori invalidi.
-    """
-    # Validazione input
-    y_true = np.asarray(y_true)
-    y_pred = np.asarray(y_pred)
-    
-    if len(y_true) != len(y_pred):
-        raise ValueError("y_true e y_pred devono avere la stessa lunghezza")
-    
-    # Rimuovi valori non finiti
-    valid_mask = np.isfinite(y_true) & np.isfinite(y_pred)
-    if not np.any(valid_mask):
-        return {m: np.nan for m in metrics}
-    
-    y_true_valid = y_true[valid_mask]
-    y_pred_valid = y_pred[valid_mask]
-    
-    out = {}
-    
-    for m in metrics:
-        try:
-            if m == "MAE":
-                out["MAE"] = mean_absolute_error(y_true_valid, y_pred_valid)
-            elif m == "RMSE":
-                out["RMSE"] = mean_squared_error(y_true_valid, y_pred_valid, squared=False)
-            elif m == "MSE":
-                out["MSE"] = mean_squared_error(y_true_valid, y_pred_valid)
-            elif m == "MAPE":
-                # Maschera per evitare divisione per zero
-                non_zero_mask = y_true_valid != 0
-                if np.any(non_zero_mask):
-                    mape_values = np.abs((y_true_valid[non_zero_mask] - y_pred_valid[non_zero_mask]) / y_true_valid[non_zero_mask])
-                    out["MAPE"] = np.mean(mape_values) * 100
-                else:
-                    out["MAPE"] = np.nan
-            elif m == "SMAPE":
-                # Symmetric MAPE più robusta
-                denominator = np.abs(y_true_valid) + np.abs(y_pred_valid)
-                non_zero_denom_mask = denominator != 0
-                if np.any(non_zero_denom_mask):
-                    smape_values = 2 * np.abs(y_true_valid[non_zero_denom_mask] - y_pred_valid[non_zero_denom_mask]) / denominator[non_zero_denom_mask]
-                    out["SMAPE"] = np.mean(smape_values) * 100
-                else:
-                    out["SMAPE"] = np.nan
-            else:
-                out[m] = np.nan  # Metrica non riconosciuta
-        except Exception:
-            out[m] = np.nan  # Errore nel calcolo
-            
-    return out
+    values = compute_all_metrics(y_true, y_pred)
+    return {name: values.get(name.upper(), np.nan) for name in metrics}
+
 
 def compute_all_metrics(y_true, y_pred):
     """
@@ -85,32 +36,13 @@ def compute_all_metrics(y_true, y_pred):
     except Exception:
         mae = mse = rmse = np.nan
 
-    # Calcolo robusto di MAPE
-    try:
-        non_zero_mask = y_true_clean != 0
-        if np.any(non_zero_mask):
-            mape_values = np.abs((y_true_clean[non_zero_mask] - y_pred_clean[non_zero_mask]) / y_true_clean[non_zero_mask])
-            # Rimuovi valori infiniti che potrebbero risultare da divisioni per numeri molto piccoli
-            mape_values = mape_values[np.isfinite(mape_values)]
-            mape = np.mean(mape_values) * 100 if len(mape_values) > 0 else np.nan
-        else:
-            mape = np.nan
-    except Exception:
-        mape = np.nan
-
-    # Calcolo robusto di SMAPE
-    try:
-        denominator = np.abs(y_true_clean) + np.abs(y_pred_clean)
-        non_zero_denom_mask = denominator > 1e-10  # Soglia per evitare problemi numerici
-        if np.any(non_zero_denom_mask):
-            smape_values = 2 * np.abs(y_pred_clean[non_zero_denom_mask] - y_true_clean[non_zero_denom_mask]) / denominator[non_zero_denom_mask]
-            # Rimuovi valori infiniti
-            smape_values = smape_values[np.isfinite(smape_values)]
-            smape = np.mean(smape_values) * 100 if len(smape_values) > 0 else np.nan
-        else:
-            smape = np.nan
-    except Exception:
-        smape = np.nan
+    actual, forecast = y_true_clean, y_pred_clean
+    error = np.abs(actual - forecast)
+    mask = actual != 0
+    mape = 100 * np.mean(error[mask] / np.abs(actual[mask])) if mask.any() else np.nan
+    scale = np.abs(actual) + np.abs(forecast)
+    # A perfect zero/zero pair contributes zero to the sample mean.
+    smape = 200 * np.mean(np.divide(error, scale, out=np.zeros_like(error), where=scale > 0))
 
     return {
         "MAE": mae,

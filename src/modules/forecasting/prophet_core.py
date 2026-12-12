@@ -23,7 +23,7 @@ class ProphetForecastResult:
         self.success = success
         self.error = error
         self.model = model
-        self.raw_forecast = raw_forecast if raw_forecast is not None else pd.DataFrame()
+        self.raw_forecast = raw_forecast
         self.metrics = metrics if metrics is not None else {}
 
 class ProphetForecaster:
@@ -181,6 +181,9 @@ class ProphetForecaster:
         Split data for training and evaluation
         Returns: (train_df, test_df)
         """
+        prophet_df = prophet_df.sort_values("ds").reset_index(drop=True)
+        if prophet_df.ds.duplicated().any() or not 0 < train_size < 1 or not 2 <= int(len(prophet_df)*train_size) < len(prophet_df):
+            raise ValueError("Provide unique timestamps and a non-empty chronological split")
         split_point = int(len(prophet_df) * train_size)
         
         # FIXED: Proper train/test split for accurate metrics calculation
@@ -403,7 +406,7 @@ class ProphetForecaster:
         """
         try:
             if len(actual_values) == 0 or len(predicted_values) == 0:
-                return {'mape': 0.0, 'mae': 0.0, 'rmse': 0.0, 'r2': 0.0}
+                return {'mape': np.nan, 'mae': 0.0, 'rmse': 0.0, 'r2': 0.0}
             
             # Ensure both arrays have same length
             min_len = min(len(actual_values), len(predicted_values))
@@ -420,7 +423,7 @@ class ProphetForecaster:
             if mask.sum() > 0:
                 mape = np.mean(np.abs((actual[mask] - predicted[mask]) / actual[mask])) * 100
             else:
-                mape = 100.0
+                mape = np.nan
             
             # R²
             ss_res = np.sum((actual - predicted) ** 2)
@@ -436,7 +439,7 @@ class ProphetForecaster:
             
         except Exception as e:
             logger.error(f"Error calculating metrics: {str(e)}")
-            return {'mape': 0.0, 'mae': 0.0, 'rmse': 0.0, 'r2': 0.0}
+            return {'mape': np.nan, 'mae': 0.0, 'rmse': 0.0, 'r2': 0.0}
 
     def calculate_metrics_from_dataframes(self, forecast: pd.DataFrame, test_df: pd.DataFrame) -> Dict[str, float]:
         """
@@ -444,7 +447,7 @@ class ProphetForecaster:
         """
         if test_df.empty:
             logger.info("No test data available for metrics calculation")
-            return {'mape': 0.0, 'mae': 0.0, 'rmse': 0.0, 'r2': 0.0}
+            return {'mape': np.nan, 'mae': 0.0, 'rmse': 0.0, 'r2': 0.0}
         
         logger.info(f"Calculating metrics on test set - Test dates: {len(test_df)}, Forecast dates: {len(forecast)}")
         
@@ -466,7 +469,7 @@ class ProphetForecaster:
             
             if test_with_forecast.empty:
                 logger.warning(f"No matching dates between test data and forecast")
-                return {'mape': 0.0, 'mae': 0.0, 'rmse': 0.0, 'r2': 0.0}
+                return {'mape': np.nan, 'mae': 0.0, 'rmse': 0.0, 'r2': 0.0}
             
             actual_values = test_with_forecast['y'].values
             predicted_values = test_with_forecast['yhat'].values
@@ -479,7 +482,7 @@ class ProphetForecaster:
             
         except Exception as e:
             logger.error(f"Error in metrics calculation: {str(e)}")
-            return {'mape': 0.0, 'mae': 0.0, 'rmse': 0.0, 'r2': 0.0}
+            return {'mape': np.nan, 'mae': 0.0, 'rmse': 0.0, 'r2': 0.0}
 
     def run_forecast_core(self, df: pd.DataFrame, date_col: str, target_col: str, 
                          model_config: dict, forecast_config: dict,
@@ -674,7 +677,7 @@ class ProphetForecaster:
             logger.info("No test data available for metrics calculation")
         
         # Provide fallback metrics if calculation fails
-        return {'mape': 0.0, 'mae': 0.0, 'rmse': 0.0, 'r2': 0.0}
+        return {'mape': np.nan, 'mae': 0.0, 'rmse': 0.0, 'r2': 0.0}
 
 # Factory function for easy instantiation
 def create_prophet_forecaster() -> ProphetForecaster:

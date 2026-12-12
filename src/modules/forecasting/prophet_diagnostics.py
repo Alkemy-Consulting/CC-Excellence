@@ -133,8 +133,8 @@ class ProphetDiagnosticAnalyzer:
             'normality_p_value': float(shapiro_p),
             'autocorrelation_p_value': float(ljungbox_p),
             'durbin_watson_statistic': float(durbin_watson),
-            'is_normally_distributed': shapiro_p > 0.05,
-            'has_autocorrelation': ljungbox_p < 0.05,
+            'is_normally_distributed': bool(shapiro_p > 0.05),
+            'has_autocorrelation': bool(ljungbox_p < 0.05),
             'dates': merged['ds']
         }
     
@@ -254,7 +254,7 @@ class ProphetDiagnosticAnalyzer:
             # Convert to pandas timestamps for proper calculation
             changepoints_ts = pd.to_datetime(changepoints)
             diffs = changepoints_ts.diff().dropna()
-            avg_spacing_days = diffs.dt.total_seconds().mean() / 86400
+            avg_spacing_days = pd.Series(diffs).dt.total_seconds().mean() / 86400
         else:
             avg_spacing_days = 0
         
@@ -730,7 +730,7 @@ class ProphetDiagnosticPlots:
         # Add validation split line if there's both historical and future data
         if actual_mask.any():
             last_actual_date = merged.loc[actual_mask, 'ds'].max()
-            fig.add_vline(x=last_actual_date, line_dash="dash", 
+            fig.add_vline(x=last_actual_date.timestamp() * 1000, line_dash="dash", 
                          line_color=self.config.colors['warning'],
                          annotation_text="Forecast Start")
         
