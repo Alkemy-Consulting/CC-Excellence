@@ -285,7 +285,7 @@ class CapacitySizingEngine:
         # Calcola AHT pooled come media ponderata
         aht_weighted = (
             df.groupby(['slot_time', 'day']).apply(
-                lambda x: (x['volume'] * x['aht_eff']).sum() / x['volume'].sum()
+                lambda x: (x['volume'] * x['aht_eff']).sum() / x['volume'].sum() if x['volume'].sum() else x['aht_eff'].mean()
             )
         ).reset_index(name='aht_eff')
         

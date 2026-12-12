@@ -37,15 +37,15 @@ def get_default_activity_logs():
     logs = []
     statuses = ['On Call', 'Available', 'Break', 'On Call', 'Available', 'Away']
     for _, row in schedule.iterrows():
-        current_time = row['ShiftStart'] - timedelta(minutes=rng.integers(5, 15))
-        end_time = row['ShiftEnd'] + timedelta(minutes=rng.integers(5, 30))
+        current_time = row['ShiftStart'] - timedelta(minutes=int(rng.integers(5, 15)))
+        end_time = row['ShiftEnd'] + timedelta(minutes=int(rng.integers(5, 30)))
         while current_time < end_time:
             status = rng.choice(statuses, p=[0.4, 0.3, 0.15, 0.1, 0.04, 0.01])
             # Simula una non aderenza
             if row['Agent'] == 'Agente 2' and pd.to_datetime("11:00").time() <= current_time.time() < pd.to_datetime("11:30").time():
                 status = 'Away'
             logs.append({'Agent': row['Agent'], 'Timestamp': current_time, 'Status': status})
-            current_time += timedelta(minutes=rng.integers(1, 10))
+            current_time += timedelta(minutes=int(rng.integers(1, 10)))
     return pd.DataFrame(logs)
 
 @st.cache_data

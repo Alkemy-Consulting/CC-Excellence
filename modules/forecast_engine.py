@@ -63,7 +63,60 @@ def normalize_metrics(metrics: Dict[str, Any]) -> Dict[str, Any]:
     
     return normalized
 
-def run_enhanced_forecast(df: pd.DataFrame, date_col: str, target_col: str,
+def prediction_series(frame):
+    """Select prediction values explicitly, never the trailing actual or flag."""
+    for column in frame:
+        if column in ("forecast", "yhat") or (column.endswith("_forecast") and column != "is_forecast"):
+            return frame[column]
+    raise ValueError("Missing predicted values")
+
+
+def run_enhanced_forecast(df, date_col, target_col, model_name, model_config, base_config):
+    from src.modules.utils.metrics_module import compute_all_metrics
+    from sklearn.metrics import r2_score
+
+    if df.empty or not {date_col, target_col} <= set(df):
+        raise ValueError("Provide timestamp and volume columns")
+    data = df.copy()
+    data[date_col] = pd.to_datetime(data[date_col])
+    data = data.sort_values(date_col).reset_index(drop=True)
+    dates = data[date_col]
+    if dates.isna().any() or dates.duplicated().any():
+        raise ValueError("Use one observation per timestamp")
+    if len(data) >= 3 and not pd.infer_freq(dates) and model_name != "Prophet":
+        raise ValueError("Resample to regular intervals before fitting this model")
+    if model_name == "Prophet":
+        result, metrics, plots = _fit(data, date_col, target_col, model_name, model_config, base_config)
+    else:
+        config = {**base_config, "train_size": 1.0}
+        fraction = base_config.get("train_size", 0.8)
+        metrics = dict.fromkeys(("mape", "mae", "rmse", "r2"), np.nan)
+        if fraction != 1:
+            cut = int(len(data) * fraction)
+            if not 10 <= cut < len(data):
+                raise ValueError("Need at least ten training observations and a holdout")
+            test = data.iloc[cut:]
+            validation, _, _ = _fit(data.iloc[:cut].copy(), date_col, target_col, model_name,
+                                    model_config, {**config, "forecast_periods": len(test)})
+            if validation.empty:
+                return pd.DataFrame(), {}, {}
+            stamp = "ds" if "ds" in validation else date_col
+            if not pd.DatetimeIndex(validation[stamp]).equals(pd.DatetimeIndex(test[date_col])):
+                raise ValueError("Forecast and validation timestamps differ")
+            actual, predicted = test[target_col].to_numpy(), prediction_series(validation).to_numpy()
+            if not np.isfinite(predicted).all():
+                raise ValueError("Non-finite predictions in holdout")
+            scores = compute_all_metrics(actual, predicted)
+            metrics = {key.lower(): value for key, value in scores.items()}
+            metrics["r2"] = r2_score(actual, predicted) if len(test) > 1 else np.nan
+        result, _, plots = _fit(data, date_col, target_col, model_name, model_config, config)
+    if not result.empty:
+        result = result.loc[result["is_forecast"]].copy() if "is_forecast" in result else result
+        result["yhat"] = prediction_series(result)
+    return result, metrics, plots
+
+
+def _fit(df: pd.DataFrame, date_col: str, target_col: str,
                          model_name: str, model_config: Dict[str, Any], 
                          base_config: Dict[str, Any]) -> Tuple[pd.DataFrame, Dict[str, Any], Dict[str, Any]]:
     """
@@ -140,88 +193,30 @@ def run_auto_select_forecast(df: pd.DataFrame, date_col: str, target_col: str,
     """
     Run auto-select forecast with robust metrics validation
     """
-    models_to_test = ["Prophet", "ARIMA", "SARIMA", "Holt-Winters"]
     results = {}
-    
-    st.info("Testing multiple models to find the best performer...")
-    
-    for model_name in models_to_test:
-        st.info(f"Testing {model_name}...")
-        
+    config = {**base_config, "enable_cross_validation": False, "backtest_strategy": None,
+              "external_regressors": None}
+    if config.get("train_size", 1) == 1:
+        config["train_size"] = 0.8
+    st.caption(f"Chronological holdout · {config['train_size']:.0%} training · no external regressors")
+    for name in ("Prophet", "ARIMA", "SARIMA", "Holt-Winters"):
         try:
-            # Get model configuration with validation
-            model_config = model_configs.get(model_name, {})
-            
-            # CRITICAL: Validate and convert parameter types
-            if model_name == "SARIMA":
-                model_config = validate_sarima_config(model_config)
-            elif model_name == "Holt-Winters":
-                model_config = validate_holtwinters_config(model_config)
-            
-            print(f"DEBUG Auto-Select: Running {model_name} with validated config: {model_config}")
-            
-            forecast_df, metrics, plots = run_enhanced_forecast(
-                df, date_col, target_col, model_name, model_config, base_config
-            )
-            
-            print(f"DEBUG Auto-Select: {model_name} returned - forecast_df.shape: {forecast_df.shape if not forecast_df.empty else 'empty'}")
-            print(f"DEBUG Auto-Select: {model_name} returned - metrics: {metrics}")
-            
-            # Enhanced validation with fallback
-            is_valid = False
-            mape_value = 100.0  # Default high error
-            
-            if not forecast_df.empty and metrics:
-                if 'mape' in metrics:
-                    try:
-                        mape_value = float(metrics['mape'])
-                        if np.isfinite(mape_value) and mape_value >= 0:
-                            is_valid = True
-                        else:
-                            print(f"DEBUG Auto-Select: {model_name} - Invalid MAPE value: {mape_value}")
-                            mape_value = 100.0
-                    except (ValueError, TypeError) as conv_error:
-                        print(f"DEBUG Auto-Select: {model_name} - MAPE conversion error: {conv_error}")
-                        mape_value = 100.0
-                else:
-                    print(f"DEBUG Auto-Select: {model_name} - MAPE key missing from metrics: {list(metrics.keys())}")
+            frame, scores, plots = run_enhanced_forecast(
+                df, date_col, target_col, name, model_configs.get(name, {}), config)
+            if not frame.empty and np.isfinite(scores.get("mape", np.nan)):
+                results[name] = (frame, scores, plots)
             else:
-                print(f"DEBUG Auto-Select: {model_name} - forecast_df empty or no metrics")
-            
-            # Store results even if not perfect (for debugging)
-            if is_valid:
-                results[model_name] = {
-                    'forecast_df': forecast_df,
-                    'metrics': metrics if metrics else {'mape': 100.0, 'mae': 0.0, 'rmse': 0.0, 'r2': 0.0},
-                    'plots': plots if plots else {},
-                    'mape': mape_value
-                }
-                
-                if is_valid:
-                    st.success(f"{model_name} completed - MAPE: {mape_value:.3f}%")
-                else:
-                    st.warning(f"{model_name} completed with issues - MAPE: {mape_value:.3f}%")
-            else:
-                st.error(f"{model_name} failed - No forecast data generated")
-                
-        except Exception as e:
-            st.error(f"{model_name} failed: {str(e)}")
-            print(f"DEBUG Auto-Select Error in {model_name}: {str(e)}")
-            import traceback
-            print(f"DEBUG Auto-Select Full traceback for {model_name}: {traceback.format_exc()}")
-            continue
-    
+                st.warning(f"{name} excluded because validation MAPE is unavailable.")
+        except Exception as error:
+            st.warning(f"{name} excluded. {error}")
     if not results:
-        st.error("No models produced valid results")
         return "None", pd.DataFrame(), {}, {}
-    
-    # Select best model based on MAPE (lowest is best)
-    best_model = min(results.keys(), key=lambda x: results[x]['mape'])
-    best_result = results[best_model]
-    
-    st.success(f"Best model: {best_model} (MAPE: {best_result['mape']:.3f}%)")
-    
-    return best_model, best_result['forecast_df'], best_result['metrics'], best_result['plots']
+    comparison = pd.DataFrame({key: value[1] for key, value in results.items()}).T.sort_values("mape")
+    st.dataframe(comparison)
+    st.download_button("Download model comparison", comparison.to_csv(), "validation.csv")
+    best = comparison.index[0]
+    return best, *results[best]
+
 
 def validate_sarima_config(config: Dict[str, Any]) -> Dict[str, Any]:
     """Validate and convert SARIMA configuration parameters to correct types"""
@@ -329,6 +324,8 @@ def display_forecast_results(model_name: str, forecast_df: pd.DataFrame, metrics
         # Reset cached summary exports to ensure fresh aggregations for new forecasts
         st.session_state.pop('summary_exports_cache', None)
         
+        if not np.isfinite(metrics.get("mape", np.nan)):
+            st.info("MAPE unavailable. Enable validation and include nonzero observations.")
         # Display metrics with scientific rigor - 2 decimal places for all forecast metrics
         col1, col2, col3, col4 = st.columns(4)
         

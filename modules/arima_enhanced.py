@@ -827,7 +827,7 @@ def run_arima_forecast(df: pd.DataFrame, date_col: str, target_col: str,
         
         # Crea date future
         last_date = pd.to_datetime(data[date_col].iloc[-1])
-        future_dates = pd.date_range(start=last_date + pd.Timedelta(days=1), periods=forecast_periods, freq='D')
+        future_dates = pd.date_range(start=last_date, periods=forecast_periods + 1, freq=pd.infer_freq(df[date_col]) or 'D')[1:]
         
         # DataFrame risultato - gestisce sia DataFrame che numpy array per forecast_ci
         if hasattr(forecast_ci, 'iloc'):

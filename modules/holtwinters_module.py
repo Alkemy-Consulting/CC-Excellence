@@ -534,7 +534,7 @@ class HoltWintersCorrected:
             
             # 4. Creazione DataFrame risultato
             forecast_dates = pd.date_range(
-                start=self.training_data.index[-1] + pd.Timedelta(days=1),
+                start=self.training_data.index[-1] + pd.tseries.frequencies.to_offset(self.training_data.index.inferred_freq or "D"),
                 periods=periods,
                 freq=self.training_data.index.inferred_freq or 'D'
             )

@@ -168,7 +168,8 @@ class ProphetForecaster:
         # Prepare data for Prophet
         prophet_df = df[[date_col, target_col]].copy()
         prophet_df.columns = ['ds', 'y']
-        prophet_df = prophet_df.dropna()
+        prophet_df["ds"] = pd.to_datetime(prophet_df.ds)
+        prophet_df = prophet_df.dropna().sort_values("ds")
         
         # Optimize DataFrame for performance
         prophet_df = self.optimize_dataframe(prophet_df)
@@ -456,15 +457,15 @@ class ProphetForecaster:
             test_df_copy = test_df.copy()
             forecast_copy = forecast.copy()
             
-            # Ensure both have proper datetime format (remove time component for date-based matching)
-            test_df_copy['ds'] = pd.to_datetime(test_df_copy['ds']).dt.normalize()
-            forecast_copy['ds'] = pd.to_datetime(forecast_copy['ds']).dt.normalize()
+            # Ensure both have proper datetime format (retain subdaily timestamps)
+            test_df_copy['ds'] = pd.to_datetime(test_df_copy['ds'])
+            forecast_copy['ds'] = pd.to_datetime(forecast_copy['ds'])
             
             # Merge forecast and test data on date column for proper alignment
             test_with_forecast = test_df_copy.merge(
                 forecast_copy[['ds', 'yhat']], 
                 on='ds', 
-                how='inner'
+                how='inner', validate='one_to_one'
             )
             
             if test_with_forecast.empty:
@@ -523,40 +524,44 @@ class ProphetForecaster:
             if external_regressors and external_regressors.get('selected_regressors'):
                 for regressor in external_regressors.get('selected_regressors', []):
                     if regressor in df.columns:
-                        prophet_df[regressor] = df[regressor].values[:len(prophet_df)]
+                        prophet_df[regressor] = df.loc[prophet_df.index, regressor].values
             
             # --- PHASE 1: VALIDATION (Metrics Calculation) ---
             # Scientific Approach: Train on subset, test on OOS data to get honest metrics
             logger.info("Phase 1: Validation Model (Metrics Calculation)")
             train_size = forecast_config.get('train_size', 0.8)
-            train_df, test_df = self.split_data(prophet_df, train_size)
-            
-            # 1.1 Configure Validation Model
-            confidence_level = forecast_config.get('confidence_level', 0.95)
-            model_val = self.create_model(model_config, confidence_level)
-            if external_regressors:
-                self._add_regressors(model_val, prophet_df, external_regressors)
-            
-            # 1.2 Train on Training Set (e.g. 80%)
-            logger.info(f"Training validation model on {len(train_df)} rows")
-            model_val.fit(train_df)
-            
-            # 1.3 Predict on Test Set (e.g. 20%)
-            # Create future df covering only the test period for efficiency
-            future_val = pd.DataFrame({'ds': test_df['ds']})
-            if external_regressors:
-                # For validation, use ACTUAL regressor values (since we are in the past)
-                for reg in external_regressors.get('selected_regressors', []):
-                    if reg in test_df.columns:
-                        future_val[reg] = test_df[reg].values
-            
-            forecast_val = model_val.predict(future_val)
-            
-            # 1.4 Calculate Metrics (OOS)
-            # Use direct calculation since we have guaranteed alignment
-            metrics = self.calculate_metrics(test_df['y'].values, forecast_val['yhat'].values)
-            logger.info(f"Validation Metrics: {metrics}")
-            
+            confidence_level = forecast_config.get("confidence_level", 0.95)
+            if confidence_level > 1:
+                confidence_level /= 100
+            metrics = dict.fromkeys(("mape", "mae", "rmse", "r2"), np.nan)
+            if train_size != 1:
+                train_df, test_df = self.split_data(prophet_df, train_size)
+
+                # 1.1 Configure Validation Model
+                model_val = self.create_model(model_config, confidence_level)
+                if external_regressors:
+                    self._add_regressors(model_val, prophet_df, external_regressors)
+
+                # 1.2 Train on Training Set (e.g. 80%)
+                logger.info(f"Training validation model on {len(train_df)} rows")
+                model_val.fit(train_df)
+
+                # 1.3 Predict on Test Set (e.g. 20%)
+                # Create future df covering only the test period for efficiency
+                future_val = pd.DataFrame({'ds': test_df['ds']})
+                if external_regressors:
+                    # For validation, use ACTUAL regressor values (since we are in the past)
+                    for reg in external_regressors.get('selected_regressors', []):
+                        if reg in test_df.columns:
+                            future_val[reg] = test_df[reg].values
+
+                forecast_val = model_val.predict(future_val)
+
+                # 1.4 Calculate Metrics (OOS)
+                # Use direct calculation since we have guaranteed alignment
+                metrics = self.calculate_metrics(test_df['y'].values, forecast_val['yhat'].values)
+                logger.info(f"Validation Metrics: {metrics}")
+
             # --- PHASE 2: PRODUCTION (Final Forecast) ---
             # Scientific Approach: Train on 100% data to give best future prediction
             logger.info("Phase 2: Production Model (Full Training)")
@@ -623,7 +628,7 @@ class ProphetForecaster:
                 logger.warning(f"Invalid forecast horizon: {forecast_horizon}, defaulting to 30")
                 forecast_horizon = 30
                 
-            future_prod = model_prod.make_future_dataframe(periods=forecast_horizon)
+            future_prod = model_prod.make_future_dataframe(periods=forecast_horizon, freq=pd.infer_freq(prophet_df.ds) or "D")
             
             # Handle future regressors (estimated or manual)
             if external_regressors:
@@ -657,28 +662,6 @@ class ProphetForecaster:
                 metrics={}
             )
     
-    def calculate_metrics_from_dataframes(self, forecast: pd.DataFrame, test_df: pd.DataFrame) -> Dict[str, float]:
-        """
-        Calculate forecast metrics on test set (original method for backward compatibility)
-        """
-        metrics = {}
-        if not test_df.empty:
-            logger.info("Calculating metrics on test set")
-            # Get predictions for test period
-            test_forecast = forecast[forecast['ds'].isin(test_df['ds'])]
-            if not test_forecast.empty:
-                actual_values = test_df['y'].values
-                predicted_values = test_forecast['yhat'].values
-                
-                return self.calculate_metrics(actual_values, predicted_values)
-            else:
-                logger.warning("No test forecast data available for metrics calculation")
-        else:
-            logger.info("No test data available for metrics calculation")
-        
-        # Provide fallback metrics if calculation fails
-        return {'mape': np.nan, 'mae': 0.0, 'rmse': 0.0, 'r2': 0.0}
-
 # Factory function for easy instantiation
 def create_prophet_forecaster() -> ProphetForecaster:
     """Factory function to create ProphetForecaster instance"""

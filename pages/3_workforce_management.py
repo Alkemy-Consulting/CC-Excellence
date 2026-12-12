@@ -776,7 +776,7 @@ with st.sidebar:
     allow_4h = st.checkbox("Consenti turno 4h", value=True)
     allow_6h = st.checkbox("Consenti turno 6h", value=True)
     allow_8h_l = st.checkbox("Consenti 8h con pranzo", value=True)
-    allow_8h_frag = st.checkbox("Consenti 8h spezzato (break lungo)", value=True)
+    allow_8h_frag = st.checkbox("Consenti 8h spezzato (break lungo)", value=False)
 
     # Finestre pranzo 8h+L (semplice input)
     st.caption("Finestre pranzo per 8h+L (formato es. 12:00-13:00;13:00-14:00)")
@@ -923,6 +923,9 @@ if run_btn:
         
         st.write(f"**Stato solver**: {solver.StatusName(res)}")
         if res not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+            if res == cp_model.UNKNOWN:
+                st.warning("Time limit reached. Increase the solver time or reduce shift combinations.")
+                st.stop()
             st.error("Nessuna soluzione trovata con i vincoli attuali.")
             st.stop()
 
@@ -958,7 +961,7 @@ if run_btn:
                 if mat.empty:
                      st.info(f"Nessun turno assegnato per {day}.")
                 else:
-                    st.dataframe(mat, use_container_width=True)
+                    st.dataframe(mat.astype(str), use_container_width=True)
 
         st.subheader("Dettaglio turni per Operatore/Giorno")
         st.dataframe(operator_day_detail, use_container_width=True)

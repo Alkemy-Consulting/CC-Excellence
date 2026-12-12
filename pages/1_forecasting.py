@@ -49,7 +49,18 @@ with st.sidebar:
     # Step 1: Data Upload
     df, date_col, target_col, upload_config = render_data_upload_section()
     
+    st.session_state.data_loaded = False
     if df is not None and date_col and target_col:
+        if df.empty or date_col == target_col or not {date_col, target_col} <= set(df):
+            st.error("Choose distinct date and volume columns with data.")
+            st.stop()
+        df = df.copy()
+        df[date_col] = pd.to_datetime(df[date_col], errors="coerce")
+        df[target_col] = pd.to_numeric(df[target_col], errors="coerce")
+        if df[date_col].isna().any() or not df[target_col].notna().any():
+            st.error("Check date format and numeric volumes.")
+            st.stop()
+        df = df.sort_values(date_col).reset_index(drop=True)
         st.session_state.data_loaded = True
         st.session_state.date_col = date_col
         st.session_state.target_col = target_col
@@ -57,6 +68,9 @@ with st.sidebar:
         # Step 2: Data Cleaning & Preprocessing
         st.markdown("---")
         df_clean, cleaning_config = render_data_cleaning_section(df, date_col, target_col)
+        if df_clean is None or len(df_clean) < 10:
+            st.error("Select a range with at least ten observations.")
+            st.stop()
         if df_clean is not None:
             st.session_state.cleaned_data = df_clean
         
@@ -74,6 +88,15 @@ with st.sidebar:
         st.markdown("---")
         forecast_config = render_forecast_config_section()
         st.session_state.forecast_config = forecast_config
+        settings = dict(client=st.session_state.get("client", "Demo"), model=selected_model,
+                        source=upload_config, cleaning=cleaning_config, parameters=model_configs,
+                        forecast=forecast_config, regressors=regressor_config)
+        settings_json = json.dumps(settings, default=str, indent=2)
+        signature = (settings_json, date_col, target_col, pd.util.hash_pandas_object(df_clean).sum())
+        if st.session_state.get("forecast_signature") != signature:
+            st.session_state.forecast_results_available = False
+            st.session_state.forecast_signature = signature
+        st.download_button("Download run settings", settings_json, "forecast-settings.json", on_click="ignore")
         
         # Output Configuration section removed as requested
         
@@ -759,6 +782,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                     enable_backtesting = forecast_config.get('enable_backtesting', False)
                     train_size = forecast_config.get('train_size', 1.0 if not enable_backtesting else 0.8)
                     base_config = {
+                        **forecast_config, "external_regressors": regressor_config,
                         'forecast_periods': forecast_config.get('forecast_periods', 30),
                         'confidence_interval': forecast_config.get('confidence_interval', 0.95),
                         'train_size': train_size,
@@ -799,7 +823,9 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                             else:
                                 st.error(f"{selected_model} forecast failed. Please check your parameters.")
                         
-                        st.success(f"Forecast completed successfully!")
+                        if forecast_df.empty:
+                            st.stop()
+                        st.success("Forecast completed successfully!")
                         
                         # Set flag to indicate results are available
                         st.session_state.forecast_results_available = True
