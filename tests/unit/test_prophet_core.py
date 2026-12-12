@@ -153,7 +153,8 @@ class TestProphetForecaster:
         # Check split logic
         expected_split = int(len(prepared_df) * 0.8)
         assert len(test_df) == len(prepared_df) - expected_split
-        assert len(train_df) == len(prepared_df)  # For forecasting, use all data for training
+        assert len(train_df) == expected_split
+        assert train_df.ds.max() < test_df.ds.min()
     
     def test_create_model_basic(self, prophet_model_config):
         """Test model creation with basic configuration"""
