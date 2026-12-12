@@ -143,7 +143,7 @@ def run_auto_select_forecast(df: pd.DataFrame, date_col: str, target_col: str,
     models_to_test = ["Prophet", "ARIMA", "SARIMA", "Holt-Winters"]
     results = {}
     
-    st.info("🔄 Testing multiple models to find the best performer...")
+    st.info("Testing multiple models to find the best performer...")
     
     for model_name in models_to_test:
         st.info(f"Testing {model_name}...")
@@ -198,28 +198,28 @@ def run_auto_select_forecast(df: pd.DataFrame, date_col: str, target_col: str,
                 }
                 
                 if is_valid:
-                    st.success(f"✅ {model_name} completed - MAPE: {mape_value:.3f}%")
+                    st.success(f"{model_name} completed - MAPE: {mape_value:.3f}%")
                 else:
-                    st.warning(f"⚠️ {model_name} completed with issues - MAPE: {mape_value:.3f}%")
+                    st.warning(f"{model_name} completed with issues - MAPE: {mape_value:.3f}%")
             else:
-                st.error(f"❌ {model_name} failed - No forecast data generated")
+                st.error(f"{model_name} failed - No forecast data generated")
                 
         except Exception as e:
-            st.error(f"❌ {model_name} failed: {str(e)}")
+            st.error(f"{model_name} failed: {str(e)}")
             print(f"DEBUG Auto-Select Error in {model_name}: {str(e)}")
             import traceback
             print(f"DEBUG Auto-Select Full traceback for {model_name}: {traceback.format_exc()}")
             continue
     
     if not results:
-        st.error("❌ No models produced valid results")
+        st.error("No models produced valid results")
         return "None", pd.DataFrame(), {}, {}
     
     # Select best model based on MAPE (lowest is best)
     best_model = min(results.keys(), key=lambda x: results[x]['mape'])
     best_result = results[best_model]
     
-    st.success(f"🏆 Best model: {best_model} (MAPE: {best_result['mape']:.3f}%)")
+    st.success(f"Best model: {best_model} (MAPE: {best_result['mape']:.3f}%)")
     
     return best_model, best_result['forecast_df'], best_result['metrics'], best_result['plots']
 
@@ -394,8 +394,8 @@ def display_forecast_results(model_name: str, forecast_df: pd.DataFrame, metrics
             st.plotly_chart(plots['forecast_plot'], use_container_width=True)
         
         # Add expandable box with all forecast parameters and technical results
-        with st.expander("🔍 **Dettagli Tecnici e Parametri del Modello**", expanded=False):
-            st.markdown("### 📊 Metriche Complete del Forecast")
+        with st.expander("**Dettagli Tecnici e Parametri del Modello**", expanded=False):
+            st.markdown("### Metriche Complete del Forecast")
             
             # Create comprehensive metrics table
             metrics_data = []
@@ -411,7 +411,7 @@ def display_forecast_results(model_name: str, forecast_df: pd.DataFrame, metrics
                 metrics_df = pd.DataFrame(metrics_data)
                 st.dataframe(metrics_df, use_container_width=True)
             
-            st.markdown("### ⚙️ Parametri del Modello")
+            st.markdown("### Parametri del Modello")
             
             # Display model-specific parameters based on model name
             if 'prophet' in model_name.lower():
@@ -439,7 +439,7 @@ def display_forecast_results(model_name: str, forecast_df: pd.DataFrame, metrics
                 - **Parametri smoothing**: Ottimizzati via MLE
                 """)
             
-            st.markdown("### 📈 Informazioni Statistiche")
+            st.markdown("### Informazioni Statistiche")
             
             if not forecast_df.empty:
                 forecast_stats = {
@@ -469,7 +469,7 @@ def display_forecast_results(model_name: str, forecast_df: pd.DataFrame, metrics
                     elif hasattr(plot_fig, 'savefig'):  # Matplotlib figure
                         # Special handling for Prophet components plot
                         if plot_name == 'components_plot':
-                            st.subheader("📊 Prophet Components Analysis")
+                            st.subheader("Prophet Components Analysis")
                             st.pyplot(plot_fig, clear_figure=True)
                         else:
                             st.pyplot(plot_fig, clear_figure=True)
@@ -479,19 +479,19 @@ def display_forecast_results(model_name: str, forecast_df: pd.DataFrame, metrics
                     logger.error(f"Error displaying plot {plot_name}: {plot_error}")
                     # For Prophet components, show a more specific message
                     if plot_name == 'components_plot':
-                        st.info("📊 Prophet Components plot not available - this is optional and doesn't affect forecast quality")
+                        st.info("Prophet Components plot not available - this is optional and doesn't affect forecast quality")
                     else:
                         st.warning(f"Could not display {plot_name} plot")
         
         # Display forecast data table
         if not forecast_df.empty:
-            with st.expander("📊 Forecast Data Table"):
+            with st.expander("Forecast Data Table"):
                 st.dataframe(forecast_df)
                 
                 # Download forecast data
                 csv = forecast_df.to_csv(index=False)
                 st.download_button(
-                    label="📥 Download Forecast Data (CSV)",
+                    label="Download Forecast Data (CSV)",
                     data=csv,
                     file_name=f"{model_name}_forecast.csv",
                     mime="text/csv"

@@ -1,0 +1,15 @@
+@font-face {font-family:"Fira Sans";src:url("/app/static/fira-sans-400.woff2");font-display:swap}
+@font-face {font-family:"Fira Sans";src:url("/app/static/fira-sans-600.woff2");font-weight:600 900;font-display:swap}
+@font-face {font-family:"Fira Code";src:url("/app/static/fira-code-600.woff2");font-weight:600 900;font-display:swap}
+.stApp, .stApp :is(p,button,input,textarea,label) {font-family:var(--font-body)}
+.stApp :is(h1,h2,h3,[data-testid="stMetricValue"]) {font-family:var(--font-heading);font-weight:600;letter-spacing:-.03em}
+.stApp h1 {font-size:clamp(1.6rem,3vw,2.25rem);color:var(--color-primary)}
+.stApp h2 {font-size:1.28rem}
+.stApp h3, [data-testid="stSidebar"] h2 {font-size:1.08rem}
+.stMainBlockContainer {padding:4.5rem clamp(1rem,4vw,4rem) 4rem;max-width:96rem}
+[data-testid="stMetric"] {padding:var(--space-lg);background:var(--color-background);border-left:3px solid var(--color-accent)}
+[data-testid="stMetricValue"] {font-variant-numeric:tabular-nums;font-size:1.5rem}
+.stApp :is(button,[data-testid="stPageLink-NavLink"]) {min-height:44px}
+.stApp :focus-visible {outline:3px solid var(--color-ring);outline-offset:2px;scroll-margin-top:5rem}
+.stApp [data-testid="stCaptionContainer"] p {color:var(--color-muted-foreground)}
+@media(prefers-reduced-motion:reduce){.stApp *{transition:none!important;animation:none!important}}

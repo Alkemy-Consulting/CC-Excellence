@@ -1,0 +1,13 @@
+[server]
+enableStaticServing = true
+
+[theme]
+base = "light"
+primaryColor = "#0369A1"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F8FAFC"
+textColor = "#020617"
+showWidgetBorder = true
+borderColor = "#64748B"
+baseRadius = "0.5rem"
+chartCategoricalColors = ["#0369A1", "#974600", "#006B54", "#70459A", "#AB243B", "#334155"]

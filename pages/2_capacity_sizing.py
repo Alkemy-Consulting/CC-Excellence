@@ -28,13 +28,12 @@ from modules.capacity_sizing_engine import (
 # ============================================================================
 
 st.set_page_config(
-    page_title="Contact Center Capacity Sizing Tool",
-    page_icon="🧮",
+    page_title="Capacity sizing",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-st.title("Contact Center Capacity Sizing Tool")
+st.title("Capacity sizing")
 st.markdown("---")
 
 
@@ -175,9 +174,9 @@ with st.sidebar:
     
     if use_sample_dataset:
         volumes_df = load_template_excel()
-        st.success("✅ Sample dataset loaded successfully")
+        st.success("Sample dataset loaded successfully")
     else:
-        with st.expander("📂 File Upload", expanded=False):
+        with st.expander("File Upload", expanded=False):
             uploaded_file = st.file_uploader(
                 "Choose an Excel file",
                 type=['xlsx'],
@@ -187,9 +186,9 @@ with st.sidebar:
             if uploaded_file:
                 try:
                     volumes_df, queues = parse_excel_file(uploaded_file)
-                    st.success(f"✅ File loaded successfully: {len(queues)} queues detected")
+                    st.success(f"File loaded successfully: {len(queues)} queues detected")
                 except Exception as e:
-                    st.error(f"❌ Error loading file: {str(e)}")
+                    st.error(f"Error loading file: {str(e)}")
     
     # Save to session state
     st.session_state.capacity_loaded = False
@@ -212,7 +211,7 @@ with st.sidebar:
         patience = st.number_input("Mean patience (seconds)", 1, 7200, 120) if model_name == "Erlang A" else None
         target_kpi = st.selectbox("Target KPI", ["Service Level"] if patience else ["Service Level", "ASA"])
 
-        with st.expander(f"⚙️ {model_name} Configuration", expanded=False):
+        with st.expander(f"{model_name} Configuration", expanded=False):
             
             # Service Level target (always shown)
             sl_target = st.slider(
@@ -329,7 +328,7 @@ with st.sidebar:
             st.session_state.capacity_results_available = False
             st.session_state.capacity_signature = signature
         run_button = st.button(
-            "🚀 Calculate Capacity Sizing",
+            "Calculate Capacity Sizing",
             type="primary",
             key="capacity_submit"
         )
@@ -339,7 +338,7 @@ with st.sidebar:
             st.rerun()
         
         if st.session_state.get('capacity_results_available', False):
-            st.success("✅ Calculation completed! Results shown below.")
+            st.success("Calculation completed! Results shown below.")
 
 # ============================================================================
 # MAIN CONTENT – Results Display (Following Forecasting Module Pattern)
@@ -349,7 +348,7 @@ with st.sidebar:
 if not st.session_state.capacity_loaded:
     # Initial state: prompt user to load data from the sidebar
     st.markdown("## Capacity Sizing Tool")
-    st.info("👈 **Start by loading your volume data or selecting a sample dataset from the sidebar.**")
+    st.info("**Start by loading your volume data or selecting a sample dataset from the sidebar.**")
 
 elif st.session_state.capacity_loaded and not st.session_state.get('capacity_results_available', False):
     # Data loaded but no results yet - show data preview
@@ -357,7 +356,7 @@ elif st.session_state.capacity_loaded and not st.session_state.get('capacity_res
     volumes_df = st.session_state.volumes_df
     
     if volumes_df is None:
-        st.error("❌ Volume data not properly loaded. Please check the sidebar configuration.")
+        st.error("Volume data not properly loaded. Please check the sidebar configuration.")
         st.stop()
     
     # Display volume data overview
@@ -367,13 +366,13 @@ elif st.session_state.capacity_loaded and not st.session_state.get('capacity_res
     col1, col2, col3, col4 = st.columns(4)
     
     with col1:
-        st.metric("📊 Total Records", f"{len(volumes_df):,}")
+        st.metric("Total Records", f"{len(volumes_df):,}")
     with col2:
-        st.metric("🎯 Queues", f"{len(st.session_state.queues_available)}")
+        st.metric("Queues", f"{len(st.session_state.queues_available)}")
     with col3:
-        st.metric("📅 Time Slots", f"{volumes_df['slot_time'].nunique()}")
+        st.metric("Time Slots", f"{volumes_df['slot_time'].nunique()}")
     with col4:
-        st.metric("📈 Total Volume", f"{volumes_df['volume'].sum():,.0f}")
+        st.metric("Total Volume", f"{volumes_df['volume'].sum():,.0f}")
     
     # Volume data preview
     st.markdown("### Volume Data Preview")
@@ -389,7 +388,7 @@ elif st.session_state.capacity_loaded and not st.session_state.get('capacity_res
         y='volume',
         title='Total Volume by Queue',
         labels={'queue_name': 'Queue', 'volume': 'Total Volume'},
-        color_discrete_sequence=['#1f77b4']
+        color_discrete_sequence=['#0369A1']
     )
     fig.update_layout(height=400)
     st.plotly_chart(fig, use_container_width=True)
@@ -417,7 +416,7 @@ elif st.session_state.capacity_loaded and not st.session_state.get('capacity_res
     )
     st.plotly_chart(fig2, use_container_width=True)
     
-    st.info("👈 **Configure your capacity model parameters in the sidebar and click 'Calculate Capacity Sizing' to proceed.**")
+    st.info("**Configure your capacity model parameters in the sidebar and click 'Calculate Capacity Sizing' to proceed.**")
 
 elif st.session_state.get('capacity_results_available', False):
     # Results available - display comprehensive results
@@ -426,11 +425,11 @@ elif st.session_state.get('capacity_results_available', False):
     fte_results = st.session_state.last_fte_results
     
     if capacity_results is None or fte_results is None:
-        st.error("❌ Results not properly stored. Please recalculate.")
+        st.error("Results not properly stored. Please recalculate.")
         st.stop()
     
     # Success message
-    st.success("✅ **Capacity Sizing calculation completed successfully!**")
+    st.success("**Capacity Sizing calculation completed successfully!**")
     
     # Key Performance Indicators
     st.markdown("## Key Performance Indicators")
@@ -438,23 +437,23 @@ elif st.session_state.get('capacity_results_available', False):
     col1, col2, col3, col4 = st.columns(4)
     
     with col1:
-        st.metric("👥 Total FTE Required", f"{fte_results['total_fte_required']:.2f}")
+        st.metric("Total FTE Required", f"{fte_results['total_fte_required']:.2f}")
     with col2:
         st.metric("⏰ Total Hours/Week", f"{fte_results['total_hours_per_week']:.0f}")
     with col3:
         # Get shrinkage from fte_params if available
         shrinkage_display = st.session_state.get('shrinkage_pct', 0)
-        st.metric("📉 Shrinkage", f"{shrinkage_display:.0f}%")
+        st.metric("Shrinkage", f"{shrinkage_display:.0f}%")
     with col4:
         calc_mode = st.session_state.get('calc_level_display', 'Per Queue')
-        st.metric("📊 Calculation Mode", calc_mode)
+        st.metric("Calculation Mode", calc_mode)
     
     # Create tabs for organizing results
     tab1, tab2, tab3, tab4 = st.tabs([
-        "📋 Capacity Details",
-        "👥 FTE Summary",
-        "📊 Visualizations",
-        "💾 Export Results"
+        "Capacity Details",
+        "FTE Summary",
+        "Visualizations",
+        "Export Results"
     ])
     
     with tab1:
@@ -486,7 +485,7 @@ elif st.session_state.get('capacity_results_available', False):
         # Download detailed results as CSV
         csv = capacity_results.to_csv(index=False)
         st.download_button(
-            label="📥 Download Detailed Results (CSV)",
+            label="Download Detailed Results (CSV)",
             data=csv,
             file_name=f"capacity_details_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv",
             mime="text/csv"
@@ -532,17 +531,17 @@ elif st.session_state.get('capacity_results_available', False):
         summary_col1, summary_col2 = st.columns(2)
         
         with summary_col1:
-            st.metric("📊 Total FTE (Baseline)", f"{fte_results['total_fte_required']:.2f}")
+            st.metric("Total FTE (Baseline)", f"{fte_results['total_fte_required']:.2f}")
             st.metric("⏰ Total Weekly Hours", f"{fte_results['total_hours_per_week']:.0f}")
         
         with summary_col2:
             # Calculate with and without shrinkage for comparison
             productive_hours = fte_results['total_hours_per_week']
-            st.metric("⚡ Productive Hours/Week", f"{productive_hours:.0f}")
+            st.metric("Productive Hours/Week", f"{productive_hours:.0f}")
             
             if 'shrinkage_pct' in st.session_state:
                 total_with_shrinkage = productive_hours / (1 - st.session_state['shrinkage_pct'] / 100)
-                st.metric("📈 Total Hours (with Shrinkage)", f"{total_with_shrinkage:.0f}")
+                st.metric("Total Hours (with Shrinkage)", f"{total_with_shrinkage:.0f}")
     
     with tab3:
         st.markdown("### Capacity Visualizations")
@@ -563,7 +562,7 @@ elif st.session_state.get('capacity_results_available', False):
             x=slot_agents['slot_time'],
             y=slot_agents['agents_required'],
             name='Agents Required',
-            marker_color='#1f77b4'
+            marker_color='#0369A1'
         ))
         fig.update_layout(
             title='Total Agents Required by Time Slot',
@@ -607,13 +606,13 @@ elif st.session_state.get('capacity_results_available', False):
             xaxis_title='Time Slot',
             yaxis=dict(
                 title='Volume',
-                titlefont=dict(color='#ff7f0e'),
-                tickfont=dict(color='#ff7f0e')
+                title_font=dict(color='#974600'),
+                tickfont=dict(color='#974600')
             ),
             yaxis2=dict(
                 title='Agents Required',
-                titlefont=dict(color='#1f77b4'),
-                tickfont=dict(color='#1f77b4'),
+                title_font=dict(color='#0369A1'),
+                tickfont=dict(color='#0369A1'),
                 anchor='x',
                 overlaying='y',
                 side='right'
@@ -670,7 +669,7 @@ elif st.session_state.get('capacity_results_available', False):
         # Excel export with multiple sheets
         excel_bytes = export_capacity_results(capacity_results, fte_results)
         st.download_button(
-            label="📥 Download Complete Results (Excel)",
+            label="Download Complete Results (Excel)",
             data=excel_bytes,
             file_name=f"CapacitySizing_Results_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -685,7 +684,7 @@ elif st.session_state.get('capacity_results_available', False):
             # Capacity details CSV
             csv_capacity = capacity_results.to_csv(index=False)
             st.download_button(
-                label="📄 Capacity Details (CSV)",
+                label="Capacity Details (CSV)",
                 data=csv_capacity,
                 file_name=f"capacity_details_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv",
                 mime="text/csv"
@@ -699,7 +698,7 @@ elif st.session_state.get('capacity_results_available', False):
             ])
             csv_fte = fte_summary.to_csv(index=False)
             st.download_button(
-                label="👥 FTE Summary (CSV)",
+                label="FTE Summary (CSV)",
                 data=csv_fte,
                 file_name=f"fte_summary_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv",
                 mime="text/csv"
@@ -712,7 +711,7 @@ if st.session_state.get('run_capacity_calc', False):
     volumes_df = st.session_state.volumes_df
     
     if volumes_df is None:
-        st.error("❌ No volume data loaded. Please load data first.")
+        st.error("No volume data loaded. Please load data first.")
         st.stop()
     
     # Get configuration from session state or sidebar
@@ -729,7 +728,7 @@ if st.session_state.get('run_capacity_calc', False):
         )
     
     if not queues_config:
-        st.error("❌ Please configure at least one queue.")
+        st.error("Please configure at least one queue.")
         st.stop()
     
     try:
@@ -778,6 +777,6 @@ if st.session_state.get('run_capacity_calc', False):
         st.rerun()
         
     except Exception as e:
-        st.error(f"❌ Error in calculation: {str(e)}")
+        st.error(f"Error in calculation: {str(e)}")
         st.exception(e)
 

@@ -20,13 +20,12 @@ from src.modules.visualization.ui_components import *
 
 # Page configuration
 st.set_page_config(
-    page_title="Contact Center Forecasting Tool",
-    page_icon="📈",
+    page_title="Forecasting",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-st.title("Contact Center Forecasting Tool")
+st.title("Forecasting")
 st.markdown("---")
 
 # Initialize session state
@@ -85,7 +84,7 @@ with st.sidebar:
         if st.session_state.cleaned_data is not None and len(st.session_state.cleaned_data) > 0:
             # Only enable button if data is available
             forecast_button = st.button(
-                "🚀 Run Forecast", 
+                "Run Forecast", 
                 type="primary", 
                 key="run_forecast_button"
             )
@@ -97,14 +96,14 @@ with st.sidebar:
             
             # Show current status
             if st.session_state.get('forecast_results_available', False):
-                st.success("✅ Forecast completed! Results shown below.")
+                st.success("Forecast completed! Results shown below.")
         else:
             st.button(
-                "🚀 Run Forecast", 
+                "Run Forecast", 
                 type="primary", 
                 disabled=True
             )
-            st.warning("⚠️ Please load and clean data first")
+            st.warning("Please load and clean data first")
 
 # Main content area - FIXED STATE MANAGEMENT
 if not st.session_state.data_loaded:
@@ -122,7 +121,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
     
     # Guard against missing data or column names
     if df_clean is None or not date_col or not target_col:
-        st.error("❌ Data not properly loaded. Please check the sidebar configuration.")
+        st.error("Data not properly loaded. Please check the sidebar configuration.")
         st.stop()
     
     # Get comprehensive statistics
@@ -137,17 +136,17 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
         col1, col2, col3, col4, col5, col6 = st.columns(6)
 
         with col1:
-            st.metric("📊 Total Records", f"{stats['total_records']}")
+            st.metric("Total Records", f"{stats['total_records']}")
         with col2:
-            st.metric("📅 Date Range", f"{stats['date_range_days']} days")
+            st.metric("Date Range", f"{stats['date_range_days']} days")
         with col3:
-            st.metric("📈 Mean Value", f"{stats['mean_value']:.2f}")
+            st.metric("Mean Value", f"{stats['mean_value']:.2f}")
         with col4:
-            st.metric("📊 Standard Deviation", f"{stats['std_value']:.2f}")
+            st.metric("Standard Deviation", f"{stats['std_value']:.2f}")
         with col5:
-            st.metric("📉 Minimum Value", f"{stats['min_value']:.2f}")
+            st.metric("Minimum Value", f"{stats['min_value']:.2f}")
         with col6:
-            st.metric("📈 Maximum Value", f"{stats['max_value']:.2f}")
+            st.metric("Maximum Value", f"{stats['max_value']:.2f}")
 
         # Create enhanced plot
         fig = go.Figure()
@@ -233,7 +232,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
         st.plotly_chart(fig, use_container_width=True)
         
         # Add an expandable box with a preview of the historical data table
-        with st.expander("🔍 Preview Historical Data Table"):
+        with st.expander("Preview Historical Data Table"):
             st.dataframe(df_clean[[date_col, target_col]].head(10))
         
         # === DATA PRE-ANALYSIS SECTION ===
@@ -247,21 +246,21 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
         
         with col1:
             if stats['missing_values'] > 0:
-                st.metric("❌ Missing Values", f"{stats['missing_values']} ({stats['missing_percentage']:.2f}%)")
+                st.metric("Missing Values", f"{stats['missing_values']} ({stats['missing_percentage']:.2f}%)")
             else:
-                st.metric("✅ Missing Values", "0 (0.00%)")
+                st.metric("Missing Values", "0 (0.00%)")
         
         with col2:
             if stats.get('duplicate_dates', 0) > 0:
-                st.metric("🔄 Duplicate Dates", f"{stats['duplicate_dates']}")
+                st.metric("Duplicate Dates", f"{stats['duplicate_dates']}")
             else:
-                st.metric("✅ Duplicate Dates", "0")
+                st.metric("Duplicate Dates", "0")
         
         with col3:
             if outlier_stats['count'] > 0:
-                st.metric("⚠️ Outliers", f"{outlier_stats['count']} ({outlier_stats['percentage']:.2f}%)")
+                st.metric("Outliers", f"{outlier_stats['count']} ({outlier_stats['percentage']:.2f}%)")
             else:
-                st.metric("✅ Outliers", "0 (0.00%)")
+                st.metric("Outliers", "0 (0.00%)")
         
         with col4:
             # Detected frequency
@@ -296,11 +295,11 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                         'YE': 'Year End'
                     }
                     freq_display = freq_map.get(detected_freq, detected_freq)
-                    st.metric("🔍 Frequency", freq_display)
+                    st.metric("Frequency", freq_display)
                 else:
-                    st.metric("🔍 Frequency", "Irregular")
+                    st.metric("Frequency", "Irregular")
             except:
-                st.metric("🔍 Frequency", "Unknown")
+                st.metric("Frequency", "Unknown")
        
             
         # Time Series Decomposition Analysis
@@ -431,7 +430,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                 
                 with col1:
                     trend_change = decomposition.trend.dropna().iloc[-1] - decomposition.trend.dropna().iloc[0]
-                    trend_direction = "📈 Increasing" if trend_change > 0 else "📉 Decreasing" if trend_change < 0 else "➡️ Stable"
+                    trend_direction = "Increasing" if trend_change > 0 else "Decreasing" if trend_change < 0 else "Stable"
                     st.metric("Trend Direction", trend_direction)
                 
                 with col2:
@@ -443,7 +442,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                     st.metric("Residual Variance", f"{residual_variance:.2f}")
                     
                 # Component analysis
-                with st.expander("🔍 Component Analysis"):
+                with st.expander("Component Analysis"):
                     st.markdown(f"""
                     - **Trend**: Shows the long-term direction of the data (increasing)
                     - **Seasonal**: Captures repeating patterns every 7 periods with 31.5% strength
@@ -519,9 +518,9 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                         )
                         st.plotly_chart(fig_monthly, use_container_width=True)
                     except Exception as e:
-                        st.info("📊 Monthly seasonality analysis not available")
+                        st.info("Monthly seasonality analysis not available")
                 else:
-                    st.info("📊 Need at least 24 data points for monthly analysis")
+                    st.info("Need at least 24 data points for monthly analysis")
                 
                 st.markdown("---")
                 
@@ -582,9 +581,9 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                         )
                         st.plotly_chart(fig_weekly, use_container_width=True)
                     except Exception as e:
-                        st.info("📊 Weekly seasonality analysis not available")
+                        st.info("Weekly seasonality analysis not available")
                 else:
-                    st.info("📊 Need at least 14 data points for weekly analysis")
+                    st.info("Need at least 14 data points for weekly analysis")
                 
                 # Hourly seasonality (if applicable)
                 if len(df_seasonal) >= 48:  # At least 2 days of hourly data
@@ -651,7 +650,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                     st.plotly_chart(fig_box, use_container_width=True)
                 
                 # Stationarity Analysis
-                with st.expander("🔍 Stationarity Analysis"):
+                with st.expander("Stationarity Analysis"):
                     st.write("Stationarity tests help determine if the series has constant statistical properties over time, which is important for many forecasting models like ARIMA.")
                     
                     try:
@@ -671,7 +670,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                         
                         # Interpretation
                         st.info("""
-                        📈 **ACF/PACF Interpretation:**
+                        **ACF/PACF Interpretation:**
                         - **ACF**: Shows correlation between the series and its lagged values. Slow decay suggests non-stationarity.
                         - **PACF**: Shows direct correlation at each lag, removing intermediate lag effects.
                         - Sharp cutoffs help identify appropriate ARIMA parameters (p, d, q).
@@ -680,7 +679,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                         # ADF Test for stationarity
                         adf_result = adfuller(series.dropna())
                         
-                        st.markdown("#### 🧪 Augmented Dickey-Fuller Test")
+                        st.markdown("#### Augmented Dickey-Fuller Test")
                         col1, col2, col3 = st.columns(3)
                         
                         with col1:
@@ -693,32 +692,32 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                         
                         # Stationarity conclusion
                         if adf_result[1] <= 0.05:
-                            st.success("✅ **Series is likely STATIONARY** (p-value ≤ 0.05)")
+                            st.success("**Series is likely STATIONARY** (p-value ≤ 0.05)")
                             st.markdown("The series appears to have constant mean and variance over time, making it suitable for ARIMA modeling without differencing.")
                         else:
-                            st.warning("⚠️ **Series is likely NON-STATIONARY** (p-value > 0.05)")
+                            st.warning("**Series is likely NON-STATIONARY** (p-value > 0.05)")
                             st.markdown("The series may require differencing (parameter 'd' in ARIMA) to achieve stationarity. Consider first-order or seasonal differencing.")
                     
                     except Exception as e:
-                        st.error(f"❌ Error during stationarity analysis: {str(e)}")
-                        st.info("💡 This might be due to insufficient data or computational issues.")
+                        st.error(f"Error during stationarity analysis: {str(e)}")
+                        st.info("This might be due to insufficient data or computational issues.")
                 
                 # Add back the final box with model recommendations outside the expandable box
-                st.markdown("#### 💡 Modeling Recommendations")
+                st.markdown("#### Modeling Recommendations")
 
                 if adf_result[1] <= 0.05:
                     st.markdown("""
                     **Recommended approaches:**
-                    - ✅ ARIMA models can be applied directly
-                    - ✅ Prophet handles trends automatically
-                    - ✅ Holt-Winters suitable for seasonal patterns
+                    - ARIMA models can be applied directly
+                    - Prophet handles trends automatically
+                    - Holt-Winters suitable for seasonal patterns
                     """)
                 else:
                     st.markdown("""
                     **Recommended preprocessing:**
-                    - 🔄 Apply first differencing for ARIMA models
-                    - 🔄 Consider seasonal differencing if seasonal non-stationarity detected
-                    - ✅ Prophet and Holt-Winters handle non-stationarity automatically
+                    - Apply first differencing for ARIMA models
+                    - Consider seasonal differencing if seasonal non-stationarity detected
+                    - Prophet and Holt-Winters handle non-stationarity automatically
                     """)
                 
                 # Clean up temporary columns
@@ -728,8 +727,8 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                         df_seasonal.drop(col, axis=1, inplace=True)
     
         except Exception as e:
-            st.error(f"❌ Error during time series decomposition: {str(e)}")
-            st.info("💡 This might be due to irregular data patterns or insufficient data points.")
+            st.error(f"Error during time series decomposition: {str(e)}")
+            st.info("This might be due to irregular data patterns or insufficient data points.")
     
     with tab2:
         # Execute forecast when run_forecast flag is set
@@ -767,7 +766,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                     }
                     
                     # Run forecast without extra header text
-                    with st.spinner(f"🔄 Executing {selected_model} model..."):
+                    with st.spinner(f"Executing {selected_model} model..."):
                         if selected_model == "Auto-Select":
                             # Run auto-select with model comparison
                             best_model, forecast_df, metrics, plots = run_auto_select_forecast(
@@ -777,7 +776,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                             if best_model and best_model != "None":
                                 display_forecast_results(best_model, forecast_df, metrics, plots)
                             else:
-                                st.error("❌ Auto-select failed. No models succeeded.")
+                                st.error("Auto-select failed. No models succeeded.")
                         
                         else:
                             # Run single model with safe model configuration
@@ -798,29 +797,29 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                             if not forecast_df.empty:
                                 display_forecast_results(selected_model, forecast_df, metrics, plots)
                             else:
-                                st.error(f"❌ {selected_model} forecast failed. Please check your parameters.")
+                                st.error(f"{selected_model} forecast failed. Please check your parameters.")
                         
-                        st.success(f"✅ Forecast completed successfully!")
+                        st.success(f"Forecast completed successfully!")
                         
                         # Set flag to indicate results are available
                         st.session_state.forecast_results_available = True
                         
                 except Exception as e:
-                    st.error(f"❌ Error during forecast execution:")
+                    st.error(f"Error during forecast execution:")
                     st.exception(e)
-                    st.info("💡 Try adjusting model parameters or data preprocessing options.")
+                    st.info("Try adjusting model parameters or data preprocessing options.")
         
         # Check if forecast results are available to show them
         elif st.session_state.get('forecast_results_available', False):
-            st.info("📊 I risultati del forecasting sono già stati generati. Clicca su '🔄 Run Another Forecast' per eseguire un nuovo forecasting.")
+            st.info("I risultati del forecasting sono già stati generati. Clicca su 'Run Another Forecast' per eseguire un nuovo forecasting.")
         
         else:
             # Show message to run forecast if no results available yet
-            st.warning("⚠️ **Nessun risultato di forecasting disponibile.** Configura le impostazioni del modello nella barra laterale e clicca su 'Run Forecast' per vedere i risultati.")
+            st.warning("**Nessun risultato di forecasting disponibile.** Configura le impostazioni del modello nella barra laterale e clicca su 'Run Forecast' per vedere i risultati.")
             
             # Preview Parameters Box - Prevenzione errori utente
-            with st.expander("🔍 **Preview Parametri di Forecasting**", expanded=False):
-                st.markdown("### 📋 Configurazione Attuale")
+            with st.expander("**Preview Parametri di Forecasting**", expanded=False):
+                st.markdown("### Configurazione Attuale")
                 
                 # Get current configurations
                 selected_model = st.session_state.get('selected_model', 'Prophet')
@@ -831,10 +830,10 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                 model_configs = st.session_state.get('model_configs', {})
                 
                 # Display current model selection
-                st.markdown(f"**🤖 Modello Selezionato**: {selected_model}")
+                st.markdown(f"**Modello Selezionato**: {selected_model}")
                 
                 # Display forecast configuration
-                st.markdown("**⚙️ Configurazione Forecast:**")
+                st.markdown("**Configurazione Forecast:**")
                 col1, col2 = st.columns(2)
                 with col1:
                     st.markdown(f"- **Periodi da prevedere**: {forecast_config.get('forecast_periods', 30)}")
@@ -847,7 +846,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                     # Additional safety check to ensure model_config is a dictionary
                     if not isinstance(model_config, dict):
                         model_config = {}
-                    st.markdown(f"**🎛️ Parametri Specifici {selected_model}:**")
+                    st.markdown(f"**Parametri Specifici {selected_model}:**")
                     
                     if selected_model == "Prophet":
                         col1, col2 = st.columns(2)
@@ -877,12 +876,12 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                             st.markdown(f"- **Auto-tuning**: {'Abilitato' if model_config.get('enable_auto_tuning', False) else 'Disabilitato'}")
                 
                 else:
-                    st.info("🔧 **Parametri di default** verranno utilizzati per il modello selezionato.")
+                    st.info("**Parametri di default** verranno utilizzati per il modello selezionato.")
                 
                 # Data summary
                 if st.session_state.get('cleaned_data') is not None:
                     df_clean = st.session_state.cleaned_data
-                    st.markdown("**📊 Riassunto Dati:**")
+                    st.markdown("**Riassunto Dati:**")
                     col1, col2, col3 = st.columns(3)
                     with col1:
                         st.markdown(f"- **Record totali**: {len(df_clean)}")
@@ -894,27 +893,27 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                 # Validation warnings
                 warnings = []
                 if forecast_config.get('forecast_periods', 30) > len(df_clean) * 0.5:
-                    warnings.append("⚠️ Periodo di previsione molto lungo rispetto ai dati storici")
+                    warnings.append("Periodo di previsione molto lungo rispetto ai dati storici")
                 
                 if selected_model == "Auto-Select" and len(model_configs) == 0:
-                    warnings.append("⚠️ Auto-Select senza configurazioni specifiche userà parametri di default")
+                    warnings.append("Auto-Select senza configurazioni specifiche userà parametri di default")
                 
                 if warnings:
-                    st.markdown("**🚨 Avvisi:**")
+                    st.markdown("**Avvisi:**")
                     for warning in warnings:
                         st.markdown(f"- {warning}")
                 else:
-                    st.success("✅ **Configurazione validata** - Pronto per l'esecuzione!")
+                    st.success("**Configurazione validata** - Pronto per l'esecuzione!")
 
     with tab3:
         # Advanced Diagnostic Tab - only show if forecast results are available
         if st.session_state.get('forecast_results_available', False):
-            st.markdown("## 🔬 Advanced Diagnostic Dashboard")
+            st.markdown("## Advanced Diagnostic Dashboard")
             st.markdown("Analisi completa del modello di forecasting con suggerimenti pratici per migliorare l'accuratezza delle previsioni.")
             
             # === KEY INSIGHTS AND RECOMMENDATIONS (TOP SECTION) ===
             st.markdown("---")
-            st.markdown("## 🎯 **Principali Insights e Raccomandazioni**")
+            st.markdown("## **Principali Insights e Raccomandazioni**")
             
             # Get metrics for analysis
             if hasattr(st.session_state, 'last_forecast_metrics'):
@@ -930,45 +929,45 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                     if mape_val <= 10:
                         st.success("� **MAPE Eccellente (≤10%)** - Le tue previsioni sono molto accurate!")
                     elif mape_val <= 20:
-                        st.success("🟡 **MAPE Buono (10-20%)** - Previsioni accurate con margine di miglioramento")
-                        recommendations.append("💡 Per migliorare ulteriormente: considera l'aggiunta di regressori esterni o l'ottimizzazione dei parametri di stagionalità")
+                        st.success("**MAPE Buono (10-20%)** - Previsioni accurate con margine di miglioramento")
+                        recommendations.append("Per migliorare ulteriormente: considera l'aggiunta di regressori esterni o l'ottimizzazione dei parametri di stagionalità")
                     elif mape_val <= 50:
-                        st.warning("🟠 **MAPE Accettabile (20-50%)** - Previsioni utilizzabili ma con errori significativi")
-                        recommendations.append("⚠️ Azioni consigliate: verifica la presenza di outliers, considera modelli più complessi o aggiungi festività specifiche del tuo dominio")
+                        st.warning("**MAPE Accettabile (20-50%)** - Previsioni utilizzabili ma con errori significativi")
+                        recommendations.append("Azioni consigliate: verifica la presenza di outliers, considera modelli più complessi o aggiungi festività specifiche del tuo dominio")
                         quality_issues.append(f"MAPE elevato ({mape_val:.2f}%)")
                     else:
-                        st.error("🔴 **MAPE Scarso (>50%)** - Previsioni poco affidabili")
-                        recommendations.append("🚨 Azioni urgenti: rivedi la qualità dei dati, considera preprocessing aggiuntivo, prova modelli alternativi")
+                        st.error("**MAPE Scarso (>50%)** - Previsioni poco affidabili")
+                        recommendations.append("Azioni urgenti: rivedi la qualità dei dati, considera preprocessing aggiuntivo, prova modelli alternativi")
                         quality_issues.append(f"MAPE molto alto ({mape_val:.2f}%)")
                 
                 if 'r2' in metrics:
                     r2_val = metrics['r2']
                     if r2_val >= 0.8:
-                        st.success("🟢 **R² Eccellente (≥0.8)** - Il modello spiega molto bene la varianza dei dati")
+                        st.success("**R² Eccellente (≥0.8)** - Il modello spiega molto bene la varianza dei dati")
                     elif r2_val >= 0.6:
-                        st.success("🟡 **R² Buono (0.6-0.8)** - Buona capacità esplicativa del modello")
+                        st.success("**R² Buono (0.6-0.8)** - Buona capacità esplicativa del modello")
                     elif r2_val >= 0.4:
-                        st.warning("🟠 **R² Moderato (0.4-0.6)** - Il modello cattura solo parte della varianza")
-                        recommendations.append("💡 Per migliorare R²: considera l'aggiunta di trend più complessi o componenti stagionali aggiuntive")
+                        st.warning("**R² Moderato (0.4-0.6)** - Il modello cattura solo parte della varianza")
+                        recommendations.append("Per migliorare R²: considera l'aggiunta di trend più complessi o componenti stagionali aggiuntive")
                         quality_issues.append(f"R² moderato ({r2_val:.3f})")
                     else:
-                        st.error("🔴 **R² Basso (<0.4)** - Scarsa spiegazione della varianza")
-                        recommendations.append("🚨 Considera: modelli più sofisticati, più dati storici, o regressori esterni rilevanti")
+                        st.error("**R² Basso (<0.4)** - Scarsa spiegazione della varianza")
+                        recommendations.append("Considera: modelli più sofisticati, più dati storici, o regressori esterni rilevanti")
                         quality_issues.append(f"R² basso ({r2_val:.3f})")
                 
                 # Display actionable recommendations
                 if recommendations:
-                    st.markdown("### 💡 **Raccomandazioni Pratiche per Migliorare le Previsioni:**")
+                    st.markdown("### **Raccomandazioni Pratiche per Migliorare le Previsioni:**")
                     for i, rec in enumerate(recommendations, 1):
                         st.markdown(f"{i}. {rec}")
                 
                 # Key parameter suggestions
-                st.markdown("### 🔧 **Suggerimenti per Ottimizzazione Parametri:**")
+                st.markdown("### **Suggerimenti per Ottimizzazione Parametri:**")
                 col1, col2 = st.columns(2)
                 
                 with col1:
                     st.markdown("""
-                    **📅 Gestione Eventi e Festività:**
+                    **Gestione Eventi e Festività:**
                     - Abilita festività nazionali se il tuo business è influenzato
                     - Aggiungi eventi speciali del tuo settore (saldi, campagne marketing)
                     - Considera festività regionali se operi in aree specifiche
@@ -976,7 +975,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                 
                 with col2:
                     st.markdown("""
-                    **⚙️ Tuning Tecnico del Modello:**
+                    **Tuning Tecnico del Modello:**
                     - Aumenta `changepoint_prior_scale` se i trend cambiano spesso
                     - Riduci `seasonality_prior_scale` se la stagionalità è molto regolare
                     - Prova crescita logistica per dati con saturazione naturale
@@ -985,10 +984,10 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
             st.markdown("---")
             
             # === DETAILED ANALYSIS SECTIONS ===
-            st.markdown("## 📊 **Analisi Dettagliata delle Componenti**")
+            st.markdown("## **Analisi Dettagliata delle Componenti**")
             
             # === PERFORMANCE METRICS SECTION ===
-            st.markdown("### 📈 **1. Metriche di Performance del Modello**")
+            st.markdown("### **1. Metriche di Performance del Modello**")
             
             if hasattr(st.session_state, 'last_forecast_metrics'):
                 metrics = st.session_state.last_forecast_metrics
@@ -1036,7 +1035,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                 
                 # Detailed interpretation guide
                 st.markdown("""
-                **📚 Guida all'Interpretazione delle Metriche:**
+                **Guida all'Interpretazione delle Metriche:**
                 
                 - **MAPE (Mean Absolute Percentage Error)**: Percentuale di errore medio. Più basso = migliore.
                 - **R² (Coefficient of Determination)**: Quanto bene il modello spiega i dati (0-1). Più alto = migliore.
@@ -1044,12 +1043,12 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                 - **RMSE (Root Mean Square Error)**: Penalizza errori grandi. Più basso = migliore.
                 """)
             else:
-                st.info("🔄 Esegui un forecast per vedere le metriche di performance")
+                st.info("Esegui un forecast per vedere le metriche di performance")
             
             st.markdown("---")
             
             # === RESIDUAL ANALYSIS SECTION ===
-            st.markdown("### 🔍 **2. Analisi dei Residui (Errori del Modello)**")
+            st.markdown("### **2. Analisi dei Residui (Errori del Modello)**")
             st.markdown("I residui mostrano la differenza tra valori reali e predetti. Residui ben distribuiti indicano un buon modello.")
             
             if (hasattr(st.session_state, 'last_prophet_result') and 
@@ -1076,56 +1075,56 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                             mean_val = res_analysis.get('mean', 0)
                             st.metric("Media Residui", f"{mean_val:.4f}")
                             if abs(mean_val) < 0.01:
-                                st.success("✅ Media vicina a zero (ottimo)")
+                                st.success("Media vicina a zero (ottimo)")
                             else:
-                                st.warning("⚠️ Media non zero (possibile bias)")
+                                st.warning("Media non zero (possibile bias)")
                         
                         with col2:
                             std_val = res_analysis.get('std', 0)
                             st.metric("Deviazione Standard", f"{std_val:.4f}")
-                            st.info("💡 Minore = errori più consistenti")
+                            st.info("Minore = errori più consistenti")
                         
                         with col3:
                             skew_val = res_analysis.get('skewness', 0)
                             st.metric("Asimmetria", f"{skew_val:.4f}")
                             if abs(skew_val) < 0.5:
-                                st.success("✅ Distribuzione simmetrica")
+                                st.success("Distribuzione simmetrica")
                             else:
-                                st.warning("⚠️ Distribuzione asimmetrica")
+                                st.warning("Distribuzione asimmetrica")
                         
                         with col4:
                             kurt_val = res_analysis.get('kurtosis', 0)
                             st.metric("Curtosi", f"{kurt_val:.4f}")
                             if abs(kurt_val) < 1:
-                                st.success("✅ Distribuzione normale")
+                                st.success("Distribuzione normale")
                             else:
-                                st.info("📊 Code spesse/sottili")
+                                st.info("Code spesse/sottili")
                         
                         # Actionable insights for residuals
                         st.markdown("""
-                        **🎯 Cosa significano questi risultati:**
+                        **Cosa significano questi risultati:**
                         
                         - **Media vicina a zero**: Il modello non ha bias sistematici
                         - **Bassa deviazione standard**: Errori consistenti e prevedibili
                         - **Distribuzione simmetrica**: Il modello non sovra/sottostima sistematicamente
                         - **Curtosi normale**: Gli errori seguono una distribuzione gaussiana
                         
-                        **💡 Se i residui non sono ottimali:**
+                        **Se i residui non sono ottimali:**
                         - Bias sistematico → Aggiungi regressori esterni o festività
                         - Alta variabilità → Considera modelli più complessi o più dati
                         - Asimmetria → Verifica outliers o trasformazioni dei dati
                         """)
                 
                 except Exception as e:
-                    st.warning(f"⚠️ Analisi residui non disponibile: {str(e)}")
-                    st.info("💡 L'analisi dettagliata dei residui richiede un modello Prophet")
+                    st.warning(f"Analisi residui non disponibile: {str(e)}")
+                    st.info("L'analisi dettagliata dei residui richiede un modello Prophet")
             else:
-                st.info("🔄 Esegui un forecast Prophet per vedere l'analisi dei residui")
+                st.info("Esegui un forecast Prophet per vedere l'analisi dei residui")
             
             st.markdown("---")
             
             # === FORECAST QUALITY ASSESSMENT ===
-            st.markdown("### 🎯 **3. Valutazione Qualità delle Previsioni**")
+            st.markdown("### **3. Valutazione Qualità delle Previsioni**")
             st.markdown("Analisi dell'affidabilità e stabilità delle previsioni future generate dal modello.")
             
             if hasattr(st.session_state, 'last_forecast_df'):
@@ -1145,11 +1144,11 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                         cv = (forecast_values.std() / forecast_values.mean()) * 100 if forecast_values.mean() != 0 else 0
                         st.metric("Coefficiente Variazione", f"{cv:.2f}%")
                         if cv < 20:
-                            st.success("✅ Previsioni stabili")
+                            st.success("Previsioni stabili")
                         elif cv < 50:
-                            st.warning("⚠️ Variabilità moderata")
+                            st.warning("Variabilità moderata")
                         else:
-                            st.error("❌ Alta variabilità")
+                            st.error("Alta variabilità")
                     with col4:
                         # Trend analysis
                         if len(forecast_values) > 1:
@@ -1158,11 +1157,11 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                             st.metric("Trend Previsioni", f"{trend_pct:+.2f}%")
                             
                             if abs(trend_pct) < 5:
-                                st.success("✅ Trend stabile")
+                                st.success("Trend stabile")
                             elif abs(trend_pct) < 20:
-                                st.warning("⚠️ Trend moderato")
+                                st.warning("Trend moderato")
                             else:
-                                st.error("❌ Trend forte")
+                                st.warning("Trend forte")
                     
                     # Confidence interval analysis (if available)
                     if 'yhat_lower' in forecast_df.columns and 'yhat_upper' in forecast_df.columns:
@@ -1170,7 +1169,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                         avg_forecast = forecast_df['yhat'].mean()
                         interval_ratio = (avg_interval_width / avg_forecast) * 100 if avg_forecast != 0 else 0
                         
-                        st.markdown("#### 🎯 **Analisi Intervalli di Confidenza**")
+                        st.markdown("#### **Analisi Intervalli di Confidenza**")
                         col1, col2 = st.columns(2)
                         with col1:
                             st.metric("Larghezza Media Intervallo", f"{avg_interval_width:.2f}")
@@ -1178,35 +1177,35 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                             st.metric("Rapporto Intervallo/Previsione", f"{interval_ratio:.2f}%")
                         
                         if interval_ratio < 20:
-                            st.success("✅ **Intervalli stretti**: Previsioni ad alta precisione")
-                            st.markdown("💡 Il modello è molto sicuro delle sue previsioni")
+                            st.success("**Intervalli stretti**: Previsioni ad alta precisione")
+                            st.markdown("Il modello è molto sicuro delle sue previsioni")
                         elif interval_ratio < 50:
-                            st.warning("⚠️ **Intervalli moderati**: Previsioni con incertezza normale")
-                            st.markdown("💡 Considera più dati storici per ridurre l'incertezza")
+                            st.warning("**Intervalli moderati**: Previsioni con incertezza normale")
+                            st.markdown("Considera più dati storici per ridurre l'incertezza")
                         else:
-                            st.error("❌ **Intervalli larghi**: Previsioni con alta incertezza")
-                            st.markdown("🚨 Il modello ha poca confidenza - rivedi i parametri o i dati")
+                            st.error("**Intervalli larghi**: Previsioni con alta incertezza")
+                            st.markdown("Il modello ha poca confidenza - rivedi i parametri o i dati")
                     
                     # Practical forecast interpretation
                     st.markdown("""
-                    **📊 Interpretazione Pratica delle Previsioni:**
+                    **Interpretazione Pratica delle Previsioni:**
                     
                     - **Coefficiente di Variazione basso (<20%)**: Previsioni consistenti e affidabili
                     - **Trend stabile (<5%)**: Andamento futuro prevedibile, buono per pianificazione
                     - **Intervalli di confidenza stretti**: Il modello è sicuro delle sue previsioni
                     
-                    **⚠️ Segnali di Attenzione:**
+                    **Segnali di Attenzione:**
                     - **Alta variabilità**: Le previsioni variano molto - considera più dati o parametri diversi
                     - **Trend forte (>20%)**: Cambiamenti drastici previsti - verifica la plausibilità
                     - **Intervalli larghi**: Alta incertezza - usa le previsioni con cautela
                     """)
                 else:
-                    st.info("🔄 Esegui un forecast per vedere la valutazione qualità")
+                    st.info("Esegui un forecast per vedere la valutazione qualità")
             
             st.markdown("---")
             
             # === TIME SERIES DECOMPOSITION ===
-            st.markdown("### 🔄 **4. Decomposizione della Serie Temporale**")
+            st.markdown("### **4. Decomposizione della Serie Temporale**")
             st.markdown("Analisi delle componenti: trend (direzione), stagionalità (pattern ricorrenti) e residui (rumore casuale).")
             
             # Get cleaned data for decomposition
@@ -1239,17 +1238,17 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                             trend_start = decomposition.trend.dropna().iloc[0]
                             trend_end = decomposition.trend.dropna().iloc[-1]
                             trend_change = trend_end - trend_start
-                            trend_direction = "📈 Crescente" if trend_change > 0 else "📉 Decrescente" if trend_change < 0 else "➡️ Stabile"
+                            trend_direction = "Crescente" if trend_change > 0 else "Decrescente" if trend_change < 0 else "Stabile"
                             
                             st.metric("Direzione Trend", trend_direction)
                             st.markdown(f"**Variazione**: {trend_change:+.2f}")
                             
                             if abs(trend_change) < series.std() * 0.1:
-                                st.success("✅ Trend stabile")
-                                st.markdown("💡 Serie senza grandi cambiamenti direzionali")
+                                st.success("Trend stabile")
+                                st.markdown("Serie senza grandi cambiamenti direzionali")
                             else:
-                                st.info("📊 Trend significativo")
-                                st.markdown("💡 Considera modelli che catturano bene i trend")
+                                st.info("Trend significativo")
+                                st.markdown("Considera modelli che catturano bene i trend")
                         
                         with col2:
                             # Seasonal analysis
@@ -1257,14 +1256,14 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                             st.metric("Forza Stagionalità", f"{seasonal_strength:.1f}%")
                             
                             if seasonal_strength > 30:
-                                st.success("✅ Stagionalità forte")
-                                st.markdown("💡 Pattern stagionali evidenti - importante includerli nel modello")
+                                st.success("Stagionalità forte")
+                                st.markdown("Pattern stagionali evidenti - importante includerli nel modello")
                             elif seasonal_strength > 15:
-                                st.warning("⚠️ Stagionalità moderata")
-                                st.markdown("💡 Pattern stagionali presenti ma non dominanti")
+                                st.warning("Stagionalità moderata")
+                                st.markdown("Pattern stagionali presenti ma non dominanti")
                             else:
-                                st.info("📊 Stagionalità debole")
-                                st.markdown("💡 Pochi pattern stagionali - focus su trend e regressori")
+                                st.info("Stagionalità debole")
+                                st.markdown("Pochi pattern stagionali - focus su trend e regressori")
                         
                         with col3:
                             # Residual analysis
@@ -1273,18 +1272,18 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                             
                             noise_ratio = residual_variance / np.var(series.dropna()) * 100
                             if noise_ratio < 20:
-                                st.success("✅ Poco rumore")
-                                st.markdown("💡 Dati puliti, buona qualità")
+                                st.success("Poco rumore")
+                                st.markdown("Dati puliti, buona qualità")
                             elif noise_ratio < 50:
-                                st.warning("⚠️ Rumore moderato")
-                                st.markdown("💡 Considera smoothing o preprocessing")
+                                st.warning("Rumore moderato")
+                                st.markdown("Considera smoothing o preprocessing")
                             else:
-                                st.error("❌ Molto rumore")
-                                st.markdown("🚨 Dati molto rumorosi - migliora la qualità")
+                                st.error("Molto rumore")
+                                st.markdown("Dati molto rumorosi - migliora la qualità")
                         
                         # Decomposition insights
                         st.markdown("""
-                        **🔍 Insights dalla Decomposizione:**
+                        **Insights dalla Decomposizione:**
                         
                         **Trend (Direzione a lungo termine):**
                         - Crescente: Aumento costante nel tempo - buono per business in crescita
@@ -1301,19 +1300,19 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                         - Alti: Molto rumore, difficile predire con precisione
                         """)
                     else:
-                        st.warning(f"⚠️ Servono almeno {min_periods} osservazioni per la decomposizione")
-                        st.info("💡 Raccogli più dati storici per un'analisi completa")
+                        st.warning(f"Servono almeno {min_periods} osservazioni per la decomposizione")
+                        st.info("Raccogli più dati storici per un'analisi completa")
                 
                 except Exception as e:
-                    st.error(f"❌ Errore nella decomposizione: {str(e)}")
-                    st.info("💡 Potrebbe essere dovuto a pattern irregolari nei dati")
+                    st.error(f"Errore nella decomposizione: {str(e)}")
+                    st.info("Potrebbe essere dovuto a pattern irregolari nei dati")
             else:
-                st.info("🔄 Carica dati per vedere la decomposizione")
+                st.info("Carica dati per vedere la decomposizione")
             
             st.markdown("---")
             
             # === SEASONALITY ANALYSIS ===
-            st.markdown("### 📅 **5. Analisi Stagionalità Dettagliata**")
+            st.markdown("### **5. Analisi Stagionalità Dettagliata**")
             st.markdown("Identificazione di pattern ricorrenti per ottimizzare le previsioni.")
             
             if hasattr(st.session_state, 'cleaned_data') and st.session_state.cleaned_data is not None:
@@ -1327,7 +1326,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                         df_seasonal['month'] = df_seasonal[date_col].dt.month
                         monthly_stats = df_seasonal.groupby('month')[target_col].agg(['mean', 'std', 'count']).reset_index()
                         
-                        st.markdown("#### 📅 **Pattern Mensili**")
+                        st.markdown("#### **Pattern Mensili**")
                         
                         # Find peak and low months
                         peak_month = monthly_stats.loc[monthly_stats['mean'].idxmax(), 'month']
@@ -1337,10 +1336,10 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                         col1, col2, col3 = st.columns(3)
                         with col1:
                             st.metric("Mese di Picco", month_names[peak_month-1])
-                            st.success(f"✅ Massimo: {monthly_stats.loc[monthly_stats['month']==peak_month, 'mean'].iloc[0]:.2f}")
+                            st.success(f"Massimo: {monthly_stats.loc[monthly_stats['month']==peak_month, 'mean'].iloc[0]:.2f}")
                         with col2:
                             st.metric("Mese Minimo", month_names[low_month-1])
-                            st.info(f"📊 Minimo: {monthly_stats.loc[monthly_stats['month']==low_month, 'mean'].iloc[0]:.2f}")
+                            st.info(f"Minimo: {monthly_stats.loc[monthly_stats['month']==low_month, 'mean'].iloc[0]:.2f}")
                         with col3:
                             seasonal_range = monthly_stats['mean'].max() - monthly_stats['mean'].min()
                             avg_value = monthly_stats['mean'].mean()
@@ -1348,30 +1347,30 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                             st.metric("Impatto Stagionalità", f"{seasonality_impact:.1f}%")
                             
                             if seasonality_impact > 50:
-                                st.success("✅ Stagionalità molto forte")
+                                st.success("Stagionalità molto forte")
                             elif seasonality_impact > 25:
-                                st.warning("⚠️ Stagionalità moderata")
+                                st.warning("Stagionalità moderata")
                             else:
-                                st.info("📊 Stagionalità debole")
+                                st.info("Stagionalità debole")
                         
                         # Practical monthly insights
                         st.markdown(f"""
-                        **💡 Insights Mensili Pratici:**
+                        **Insights Mensili Pratici:**
                         
                         - **Periodo di picco**: {month_names[peak_month-1]} - Pianifica risorse extra
                         - **Periodo minimo**: {month_names[low_month-1]} - Ottimizza costi operativi
                         - **Variazione stagionale**: {seasonality_impact:.1f}% - {"Molto significativa" if seasonality_impact > 50 else "Moderata" if seasonality_impact > 25 else "Limitata"}
                         
-                        **🎯 Raccomandazioni:**
+                        **Raccomandazioni:**
                         - Abilita la stagionalità annuale nel modello Prophet
                         - Considera eventi specifici nei mesi di picco
                         - Pianifica budget basandoti sui pattern identificati
                         """)
                     
                     except Exception as e:
-                        st.warning("⚠️ Analisi mensile non disponibile")
+                        st.warning("Analisi mensile non disponibile")
                 else:
-                    st.info("📊 Servono almeno 24 mesi di dati per l'analisi mensile")
+                    st.info("Servono almeno 24 mesi di dati per l'analisi mensile")
                 
                 # Weekly seasonality analysis
                 if len(df_seasonal) >= 14:
@@ -1379,7 +1378,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                         df_seasonal['dayofweek'] = df_seasonal[date_col].dt.dayofweek
                         weekly_stats = df_seasonal.groupby('dayofweek')[target_col].agg(['mean', 'std', 'count']).reset_index()
                         
-                        st.markdown("#### 📊 **Pattern Settimanali**")
+                        st.markdown("#### **Pattern Settimanali**")
                         
                         # Find peak and low days
                         peak_day = weekly_stats.loc[weekly_stats['mean'].idxmax(), 'dayofweek']
@@ -1389,10 +1388,10 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                         col1, col2, col3 = st.columns(3)
                         with col1:
                             st.metric("Giorno di Picco", day_names[peak_day])
-                            st.success(f"✅ Massimo: {weekly_stats.loc[weekly_stats['dayofweek']==peak_day, 'mean'].iloc[0]:.2f}")
+                            st.success(f"Massimo: {weekly_stats.loc[weekly_stats['dayofweek']==peak_day, 'mean'].iloc[0]:.2f}")
                         with col2:
                             st.metric("Giorno Minimo", day_names[low_day])
-                            st.info(f"📊 Minimo: {weekly_stats.loc[weekly_stats['dayofweek']==low_day, 'mean'].iloc[0]:.2f}")
+                            st.info(f"Minimo: {weekly_stats.loc[weekly_stats['dayofweek']==low_day, 'mean'].iloc[0]:.2f}")
                         with col3:
                             weekly_range = weekly_stats['mean'].max() - weekly_stats['mean'].min()
                             weekly_avg = weekly_stats['mean'].mean()
@@ -1400,30 +1399,30 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                             st.metric("Variazione Settimanale", f"{weekly_impact:.1f}%")
                             
                             if weekly_impact > 30:
-                                st.success("✅ Pattern settimanale forte")
+                                st.success("Pattern settimanale forte")
                             elif weekly_impact > 15:
-                                st.warning("⚠️ Pattern settimanale moderato")
+                                st.warning("Pattern settimanale moderato")
                             else:
-                                st.info("📊 Pattern settimanale debole")
+                                st.info("Pattern settimanale debole")
                         
                         # Business insights for weekly patterns
                         st.markdown(f"""
-                        **💼 Insights Settimanali per il Business:**
+                        **Insights Settimanali per il Business:**
                         
                         - **Giorno più intenso**: {day_names[peak_day]} - Pianifica staffing massimo
                         - **Giorno più leggero**: {day_names[low_day]} - Riduci risorse operative
                         - **Impatto settimanale**: {weekly_impact:.1f}% - {"Molto rilevante" if weekly_impact > 30 else "Moderatamente rilevante" if weekly_impact > 15 else "Poco rilevante"}
                         
-                        **📋 Azioni Consigliate:**
+                        **Azioni Consigliate:**
                         - Abilita stagionalità settimanale nel modello
                         - Adatta gli orari di lavoro ai pattern identificati
                         - Considera promozioni nei giorni meno intensi
                         """)
                     
                     except Exception as e:
-                        st.warning("⚠️ Analisi settimanale non disponibile")
+                        st.warning("Analisi settimanale non disponibile")
                 else:
-                    st.info("📊 Servono almeno 14 giorni di dati per l'analisi settimanale")
+                    st.info("Servono almeno 14 giorni di dati per l'analisi settimanale")
                 
                 # Clean up temporary columns
                 temp_cols = ['month', 'dayofweek']
@@ -1434,7 +1433,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
             st.markdown("---")
             
             # === STATISTICAL LOG & ADVANCED METRICS ===
-            st.markdown("### 📋 **6. Log Statistico e Metriche Avanzate**")
+            st.markdown("### **6. Log Statistico e Metriche Avanzate**")
             st.markdown("Documentazione completa delle configurazioni e risultati per tracciabilità e debugging.")
             
             if hasattr(st.session_state, 'last_forecast_metrics'):
@@ -1443,7 +1442,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                 model_name = st.session_state.get('selected_model', 'Unknown')
                 
                 st.markdown(f"""
-                **📊 Sessione di Forecasting**
+                **Sessione di Forecasting**
                 - **Timestamp**: {current_time}
                 - **Modello utilizzato**: {model_name}
                 - **Dati**: {len(st.session_state.get('cleaned_data', []))} osservazioni
@@ -1451,7 +1450,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                 
                 # Performance summary
                 metrics = st.session_state.last_forecast_metrics
-                st.markdown("**🎯 Riassunto Performance:**")
+                st.markdown("**Riassunto Performance:**")
                 
                 performance_summary = []
                 for metric_name, metric_value in metrics.items():
@@ -1466,7 +1465,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                     model_configs = st.session_state.model_configs
                     if model_name in model_configs:
                         config = model_configs[model_name]
-                        st.markdown("**⚙️ Configurazione Modello:**")
+                        st.markdown("**Configurazione Modello:**")
                         
                         config_summary = []
                         # Safeguard: only iterate if config is a dictionary
@@ -1490,7 +1489,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                     date_range_days = (df[date_col].max() - df[date_col].min()).days
                     
                     st.markdown(f"""
-                    **📈 Qualità Dati:**
+                    **Qualità Dati:**
                     - **Record totali**: {len(df)}
                     - **Valori mancanti**: {missing_values}
                     - **Periodo coperto**: {date_range_days} giorni
@@ -1498,11 +1497,11 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                     """)
                 
                 # Export options for documentation
-                st.markdown("**📋 Esportazione Risultati:**")
+                st.markdown("**Esportazione Risultati:**")
                 col1, col2 = st.columns(2)
                 
                 with col1:
-                    if st.button("📊 Scarica Report Completo"):
+                    if st.button("Scarica Report Completo"):
                         # Create a comprehensive report
                         report_data = {
                             'timestamp': current_time,
@@ -1515,14 +1514,14 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                         import json
                         report_json = json.dumps(report_data, indent=2, default=str)
                         st.download_button(
-                            label="💾 Download JSON Report",
+                            label="Download JSON Report",
                             data=report_json,
                             file_name=f"forecast_report_{current_time.replace(':', '-')}.json",
                             mime="application/json"
                         )
                 
                 with col2:
-                    if st.button("📈 Salva Configurazione"):
+                    if st.button("Salva Configurazione"):
                         # Save current configuration for reuse
                         config_data = {
                             'model': model_name,
@@ -1534,17 +1533,17 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                         import json
                         config_json = json.dumps(config_data, indent=2, default=str)
                         st.download_button(
-                            label="💾 Download Config",
+                            label="Download Config",
                             data=config_json,
                             file_name=f"forecast_config_{current_time.replace(':', '-')}.json",
                             mime="application/json"
                         )
             else:
-                st.info("🔄 Esegui un forecast per vedere il log statistico")
+                st.info("Esegui un forecast per vedere il log statistico")
             
             # Final recommendations section
             st.markdown("---")
-            st.markdown("## 🚀 **Prossimi Passi Consigliati**")
+            st.markdown("## **Prossimi Passi Consigliati**")
             
             # Generate dynamic recommendations based on analysis
             final_recommendations = []
@@ -1553,41 +1552,41 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                 metrics = st.session_state.last_forecast_metrics
                 
                 if 'mape' in metrics and metrics['mape'] > 20:
-                    final_recommendations.append("🎯 **Migliora MAPE**: Aggiungi festività, regressori esterni o ottimizza parametri stagionalità")
+                    final_recommendations.append("**Migliora MAPE**: Aggiungi festività, regressori esterni o ottimizza parametri stagionalità")
                 
                 if 'r2' in metrics and metrics['r2'] < 0.6:
-                    final_recommendations.append("📊 **Aumenta R²**: Considera modelli più complessi o includi più variabili esplicative")
+                    final_recommendations.append("**Aumenta R²**: Considera modelli più complessi o includi più variabili esplicative")
                 
-                final_recommendations.append("📅 **Monitora regolarmente**: Riallena il modello con nuovi dati ogni 1-3 mesi")
-                final_recommendations.append("🔄 **Test A/B**: Confronta diversi modelli per trovare il migliore per i tuoi dati")
-                final_recommendations.append("📈 **Validazione continua**: Monitora le performance su dati reali vs previsioni")
+                final_recommendations.append("**Monitora regolarmente**: Riallena il modello con nuovi dati ogni 1-3 mesi")
+                final_recommendations.append("**Test A/B**: Confronta diversi modelli per trovare il migliore per i tuoi dati")
+                final_recommendations.append("**Validazione continua**: Monitora le performance su dati reali vs previsioni")
             else:
                 final_recommendations = [
-                    "🔄 **Esegui un forecast**: Inizia con il modello Prophet per una prima analisi",
-                    "📊 **Analizza i pattern**: Usa la decomposizione per capire trend e stagionalità",
-                    "🎯 **Configura parametri**: Ottimizza le impostazioni basandoti sui pattern identificati"
+                    "**Esegui un forecast**: Inizia con il modello Prophet per una prima analisi",
+                    "**Analizza i pattern**: Usa la decomposizione per capire trend e stagionalità",
+                    "**Configura parametri**: Ottimizza le impostazioni basandoti sui pattern identificati"
                 ]
             
             for i, rec in enumerate(final_recommendations, 1):
                 st.markdown(f"{i}. {rec}")
             
-            st.success("🎉 **Analisi completata!** Usa questi insights per migliorare le tue previsioni e ottimizzare le decisioni di business.")
+            st.success("**Analisi completata!** Usa questi insights per migliorare le tue previsioni e ottimizzare le decisioni di business.")
         
         else:
-            st.info("⚠️ **Advanced Diagnostic disponibili dopo l'esecuzione del forecasting.** Esegui un modello di forecasting per vedere le diagnostiche avanzate.")
+            st.info("**Advanced Diagnostic disponibili dopo l'esecuzione del forecasting.** Esegui un modello di forecasting per vedere le diagnostiche avanzate.")
             
             st.markdown("""
-            ### 🔬 Cosa troverai qui dopo l'esecuzione del forecast:
+            ### Cosa troverai qui dopo l'esecuzione del forecast:
             
-            - **🎯 Insights e Raccomandazioni**: Suggerimenti pratici per migliorare le previsioni
-            - **📈 Metriche di Performance**: Analisi dettagliata di MAPE, R², MAE, RMSE
-            - **🔍 Analisi Residui**: Valutazione degli errori del modello
-            - **📊 Qualità Previsioni**: Affidabilità e stabilità delle previsioni future
-            - **🔄 Decomposizione Serie**: Trend, stagionalità e componenti casuali
-            - **📅 Stagionalità Dettagliata**: Pattern mensili e settimanali
-            - **📋 Log Statistico**: Documentazione completa per tracciabilità
+            - **Insights e Raccomandazioni**: Suggerimenti pratici per migliorare le previsioni
+            - **Metriche di Performance**: Analisi dettagliata di MAPE, R², MAE, RMSE
+            - **Analisi Residui**: Valutazione degli errori del modello
+            - **Qualità Previsioni**: Affidabilità e stabilità delle previsioni future
+            - **Decomposizione Serie**: Trend, stagionalità e componenti casuali
+            - **Stagionalità Dettagliata**: Pattern mensili e settimanali
+            - **Log Statistico**: Documentazione completa per tracciabilità
             
-            **💡 Ogni sezione include suggerimenti pratici per utenti non esperti di forecasting!**
+            **Ogni sezione include suggerimenti pratici per utenti non esperti di forecasting!**
             """)
     
     # ==================================================================================
@@ -1595,7 +1594,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
     # ==================================================================================
     with tab4:
         if st.session_state.get('forecast_results_available', False) and hasattr(st.session_state, 'last_forecast_df'):
-            st.markdown("## 📊 Summary & Export")
+            st.markdown("## Summary & Export")
             st.markdown("Aggregazione dei risultati per mese e settimana con opzioni di download per analisi successive.")
             
             # Import aggregation functions
@@ -1810,9 +1809,9 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                 st.markdown("---")
                 
                 # ===== SECTION 2: DOWNLOAD OPTIONS =====
-                st.markdown("### 📥 Download Dati")
+                st.markdown("### Download Dati")
                 
-                st.markdown("#### 📊 Serie Storica Completa")
+                st.markdown("#### Serie Storica Completa")
                 st.write("Scarica la serie di forecast completa con intervalli di confidenza.")
                 
                 try:
@@ -1821,7 +1820,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                         st.session_state.summary_exports_cache['forecast_csv'] = create_forecast_export_file(forecast_df)
                     
                     st.download_button(
-                        label="📥 Download Forecast (CSV)",
+                        label="Download Forecast (CSV)",
                         data=st.session_state.summary_exports_cache['forecast_csv'],
                         file_name=f"forecast_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv",
                         mime="text/csv",
@@ -1835,10 +1834,10 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                 col_agg1, col_agg2 = st.columns(2)
                 
                 with col_agg1:
-                    st.markdown("#### 📆 Aggregazione Mensile (CSV)")
+                    st.markdown("#### Aggregazione Mensile (CSV)")
                     monthly_csv = monthly_agg.to_csv(index=False).encode('utf-8')
                     st.download_button(
-                        label="📥 Download Dati Mensili (CSV)",
+                        label="Download Dati Mensili (CSV)",
                         data=monthly_csv,
                         file_name=f"aggregation_monthly_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv",
                         mime="text/csv",
@@ -1846,60 +1845,60 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                     )
                 
                 with col_agg2:
-                    st.markdown("#### 📊 Aggregazione Settimanale (CSV)")
+                    st.markdown("#### Aggregazione Settimanale (CSV)")
                     weekly_csv = weekly_agg.to_csv(index=False).encode('utf-8')
                     st.download_button(
-                        label="📥 Download Dati Settimanali (CSV)",
+                        label="Download Dati Settimanali (CSV)",
                         data=weekly_csv,
                         file_name=f"aggregation_weekly_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv",
                         mime="text/csv",
                         key="download_weekly"
                     )
                 
-                st.success("✅ Tutti i dati sono pronti per il download!")
+                st.success("Tutti i dati sono pronti per il download!")
                 
             except Exception as e:
-                st.error(f"❌ Errore nel tab Summary & Export: {str(e)}")
-                st.info("💡 Assicurati di aver completato un forecast prima di accedere a questa sezione.")
+                st.error(f"Errore nel tab Summary & Export: {str(e)}")
+                st.info("Assicurati di aver completato un forecast prima di accedere a questa sezione.")
         
         else:
-            st.info("🔄 Summary & Export disponibile dopo l'esecuzione del forecasting.")
+            st.info("Summary & Export disponibile dopo l'esecuzione del forecasting.")
             st.markdown("""
-            ### 📊 Cosa troverai qui dopo l'esecuzione del forecast:
+            ### Cosa troverai qui dopo l'esecuzione del forecast:
             
-            - **📆 Aggregazione Mensile**: Grafico e tabella con forecast vs consuntivo mensile
-            - **📊 Aggregazione Settimanale**: Grafico e tabella con forecast vs consuntivo settimanale
+            - **Aggregazione Mensile**: Grafico e tabella con forecast vs consuntivo mensile
+            - **Aggregazione Settimanale**: Grafico e tabella con forecast vs consuntivo settimanale
             - **⏰ Matrice Slot 30min**: Media volumi per slot orario e giorno della settimana
-            - **📥 Download Dati**: 
+            - **Download Dati**: 
               - Serie storica completa con upper/lower bounds
               - Matrice slot 30min x giorni della settimana
               - Aggregazioni mensili e settimanali
             
-            **💡 Tutte le tabelle e i grafici sono visualizzati contemporaneamente senza sovrascritture!**
+            **Tutte le tabelle e i grafici sono visualizzati contemporaneamente senza sovrascritture!**
             """)
 if st.session_state.data_loaded and st.session_state.get('forecast_results_available', False):
     # Reset options and navigation - ENHANCED USER CONTROL
     st.markdown("---")
-    st.subheader("🔄 Next Actions")
+    st.subheader("Next Actions")
     
     col1, col2, col3 = st.columns(3)
     
     with col1:
-        if st.button("🔄 Run Another Forecast", type="secondary", key="run_another"):
+        if st.button("Run Another Forecast", type="secondary", key="run_another"):
             # Clear forecast results flag to return to data analysis view
             if 'forecast_results_available' in st.session_state:
                 del st.session_state.forecast_results_available
             st.rerun()
     
     with col2:
-        if st.button("📊 Back to Data Analysis", type="secondary", key="back_to_data"):
+        if st.button("Back to Data Analysis", type="secondary", key="back_to_data"):
             # Clear forecast results flag to return to data analysis view
             if 'forecast_results_available' in st.session_state:
                 del st.session_state.forecast_results_available
             st.rerun()
     
     with col3:
-        if st.button("🆕 Load New Data", type="secondary", key="load_new_data"):
+        if st.button("Load New Data", type="secondary", key="load_new_data"):
             # Clear all session state to start fresh
             for key in ['run_forecast', 'forecast_results_available', 'data_loaded', 'cleaned_data', 'model_configs', 'date_col', 'target_col']:
                 if key in st.session_state:
@@ -1910,6 +1909,6 @@ if st.session_state.data_loaded and st.session_state.get('forecast_results_avail
 st.markdown("---")
 st.markdown("""
 <div style='text-align: center; color: #666; padding: 20px;'>
-    📈 <strong>CC-Excellence Forecasting Tool</strong> | Built with Streamlit & Advanced Time Series Models
+    <strong>CC-Excellence Forecasting Tool</strong> | Built with Streamlit & Advanced Time Series Models
 </div>
 """, unsafe_allow_html=True)

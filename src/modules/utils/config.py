@@ -162,11 +162,11 @@ HOLTWINTERS_DEFAULTS = HOLT_WINTERS_DEFAULTS  # Alias per compatibilità
 
 # Descrizioni modelli
 MODEL_DESCRIPTIONS = {
-    "Prophet": "🔮 Advanced time series forecasting with automatic seasonality detection and holiday effects",
-    "ARIMA": "📊 Classic autoregressive integrated moving average model for stationary time series",
-    "SARIMA": "🔄 Seasonal ARIMA model that captures both trend and seasonal patterns",
-    "Holt-Winters": "❄️ Exponential smoothing method ideal for data with trend and seasonality",
-    "Auto-Select": "🤖 Automatically tests multiple models and selects the best performer"
+    "Prophet": "Advanced time series forecasting with automatic seasonality detection and holiday effects",
+    "ARIMA": "Classic autoregressive integrated moving average model for stationary time series",
+    "SARIMA": "Seasonal ARIMA model that captures both trend and seasonal patterns",
+    "Holt-Winters": "Exponential smoothing method ideal for data with trend and seasonality",
+    "Auto-Select": "Automatically tests multiple models and selects the best performer"
 }
 
 # Tooltip dettagliati per parametri
@@ -200,7 +200,7 @@ METRICS_DEFINITIONS = {
 
 # UI Labels e tooltip
 UI_LABELS = {
-    'upload_file': "📂 Carica file dati",
+    'upload_file': "Carica file dati",
     'sample_data': "Usa dataset di esempio",
     'date_column': "Colonna data",
     'target_column': "Colonna target (valore da prevedere)",

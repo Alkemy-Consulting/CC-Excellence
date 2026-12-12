@@ -63,7 +63,7 @@ def run_sarima_model(df: pd.DataFrame, date_col: str, target_col: str, horizon: 
             st.plotly_chart(fig, use_container_width=True)
 
             # Bottone di download
-            if st.button("📥 Scarica Forecast in Excel", key="sarima_download_btn"):
+            if st.button("Scarica Forecast in Excel", key="sarima_download_btn"):
                 forecast_df = pd.DataFrame({'ds': forecast_mean.index, 'yhat': forecast_mean.values, 'yhat_lower': conf_int.iloc[:, 0], 'yhat_upper': conf_int.iloc[:, 1]})
                 buffer = io.BytesIO()
                 forecast_df.to_excel(buffer, index=False, engine='openpyxl')

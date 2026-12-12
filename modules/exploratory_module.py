@@ -35,7 +35,7 @@ def run_exploratory_analysis(df, date_col, target_col, freq, selected_metrics,
     """
     Esegue un'analisi esplorativa confrontando diversi modelli di forecasting.
     """
-    st.header("📊 Analisi Esplorativa dei Modelli")
+    st.header("Analisi Esplorativa dei Modelli")
 
     # Estrai gli argomenti comuni da kwargs
     horizon = kwargs.get('horizon', 30)
@@ -294,12 +294,12 @@ def run_exploratory_analysis(df, date_col, target_col, freq, selected_metrics,
             if model_result and isinstance(model_result, dict):
                 model_metrics[model_name] = model_result
                 results[model_name] = {"metrics": "Eseguito", "forecast": None, "fig": None}
-                st.success(f"✅ Modello {model_name} eseguito con successo.")
+                st.success(f"Modello {model_name} eseguito con successo.")
             else:
                 results[model_name] = {"metrics": None, "forecast": None, "fig": None}
-                st.error(f"❌ Modello {model_name} non ha restituito risultati validi.")
+                st.error(f"Modello {model_name} non ha restituito risultati validi.")
         except Exception as e:
-            st.error(f"❌ Errore durante l'esecuzione di {model_name}: {e}")
+            st.error(f"Errore durante l'esecuzione di {model_name}: {e}")
             results[model_name] = {"metrics": None, "forecast": None, "fig": None}
         progress_bar.progress((i + 1) / total_models)
 
@@ -316,11 +316,11 @@ def run_exploratory_analysis(df, date_col, target_col, freq, selected_metrics,
             failed_models.append(model_name)
 
     if executed_models:
-        st.success(f"✅ **Modelli eseguiti con successo:** {', '.join(executed_models)}")
-        st.info("💡 Tutti i modelli sono stati eseguiti con i parametri specificati dall'utente. I risultati completi sono visibili sopra per ogni modello.")
+        st.success(f"**Modelli eseguiti con successo:** {', '.join(executed_models)}")
+        st.info("Tutti i modelli sono stati eseguiti con i parametri specificati dall'utente. I risultati completi sono visibili sopra per ogni modello.")
     
     if failed_models:
-        st.error(f"❌ **Modelli falliti:** {', '.join(failed_models)}")
+        st.error(f"**Modelli falliti:** {', '.join(failed_models)}")
 
     # --- 3. Tabella di Comparazione delle Performance ---
     if model_metrics and len(model_metrics) > 1:
@@ -368,7 +368,7 @@ def run_exploratory_analysis(df, date_col, target_col, freq, selected_metrics,
                     cols[i].metric(f"Migliore {metric}", f"{model}", f"{value:.3f}")
             
             # Suggerimento del modello complessivamente migliore
-            st.write("**🏆 Suggerimento Modello Migliore:**")
+            st.write("**Suggerimento Modello Migliore:**")
             
             # Calcola uno score composito basato su ranking delle metriche
             model_scores = {}
@@ -386,9 +386,9 @@ def run_exploratory_analysis(df, date_col, target_col, freq, selected_metrics,
             
             best_overall_model = min(model_scores, key=model_scores.get)
             
-            st.success(f"🎯 **{best_overall_model}** appare essere il modello con le performance migliori nel complesso.")
+            st.success(f"**{best_overall_model}** appare essere il modello con le performance migliori nel complesso.")
             
-            with st.expander("💡 Come interpretare i risultati", expanded=False):
+            with st.expander("Come interpretare i risultati", expanded=False):
                 st.info("""
                 **Criteri di Valutazione:**
                 - **MAE (Mean Absolute Error)**: Errore medio assoluto - più basso è meglio
@@ -406,11 +406,11 @@ def run_exploratory_analysis(df, date_col, target_col, freq, selected_metrics,
                 - La stabilità delle previsioni nel tempo
                 """)
         else:
-            st.warning("⚠️ Non sono state trovate metriche numeriche valide per la comparazione.")
+            st.warning("Non sono state trovate metriche numeriche valide per la comparazione.")
     elif len(model_metrics) == 1:
-        st.info("ℹ️ Solo un modello è stato eseguito con successo. Per una comparazione completa, prova ad eseguire più modelli.")
+        st.info("ℹSolo un modello è stato eseguito con successo. Per una comparazione completa, prova ad eseguire più modelli.")
     else:
-        st.warning("⚠️ Nessun modello ha restituito metriche valide per la comparazione.")
+        st.warning("Nessun modello ha restituito metriche valide per la comparazione.")
 
     # --- 5. Note Metodologiche ---
     st.subheader("4. Note Metodologiche")

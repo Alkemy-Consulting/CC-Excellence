@@ -282,27 +282,27 @@ class ErlangInboundDiagnostic:
         # Check occupancy
         avg_occ = results_df['Occupancy'].mean()
         if avg_occ > 0.9:
-            diagnostics['occupancy'] = "⚠️ ALTA: Occupancy media > 90%. Rischio di decadimento SL."
+            diagnostics['occupancy'] = "ALTA: Occupancy media > 90%. Rischio di decadimento SL."
         elif avg_occ > 0.80:
-            diagnostics['occupancy'] = "✓ BUONA: Occupancy al livello ottimale (80-90%)"
+            diagnostics['occupancy'] = "BUONA: Occupancy al livello ottimale (80-90%)"
         else:
-            diagnostics['occupancy'] = "ℹ️ BASSA: Occupancy < 80%. Possibilità di ottimizzare staffing"
+            diagnostics['occupancy'] = "ℹBASSA: Occupancy < 80%. Possibilità di ottimizzare staffing"
         
         # Check Service Level
         avg_sl = results_df['SL Achieved'].mean()
         if avg_sl < 0.75:
-            diagnostics['service_level'] = f"❌ CRITICO: SL medio {avg_sl:.1%} al di sotto del target"
+            diagnostics['service_level'] = f"CRITICO: SL medio {avg_sl:.1%} al di sotto del target"
         elif avg_sl < 0.85:
-            diagnostics['service_level'] = f"⚠️ SOTTOTARGET: SL medio {avg_sl:.1%}"
+            diagnostics['service_level'] = f"SOTTOTARGET: SL medio {avg_sl:.1%}"
         else:
-            diagnostics['service_level'] = f"✅ ON TARGET: SL medio {avg_sl:.1%}"
+            diagnostics['service_level'] = f"ON TARGET: SL medio {avg_sl:.1%}"
         
         # Check load distribution
         cv = results_df['Calls'].std() / results_df['Calls'].mean() if results_df['Calls'].mean() > 0 else 0
         if cv > 1.0:
-            diagnostics['load_distribution'] = "⚠️ VARIABILITÀ ALTA: Distribuzione carico molto irregolare"
+            diagnostics['load_distribution'] = "VARIABILITÀ ALTA: Distribuzione carico molto irregolare"
         else:
-            diagnostics['load_distribution'] = "✓ DISTRIBUZIONE EQUILIBRATA"
+            diagnostics['load_distribution'] = "DISTRIBUZIONE EQUILIBRATA"
         
         return diagnostics
     
@@ -322,7 +322,7 @@ class ErlangInboundDiagnostic:
             avg_agents_all = results_df['Agents Final'].mean()
             if avg_agents_peak > avg_agents_all * 1.3:
                 suggestions.append(
-                    f"📊 **Picchi significativi**: Gli slot di picco richiedono {avg_agents_peak:.0f} agenti vs media {avg_agents_all:.0f}. "
+                    f"**Picchi significativi**: Gli slot di picco richiedono {avg_agents_peak:.0f} agenti vs media {avg_agents_all:.0f}. "
                     f"Considera scheduling flessibile o part-time per coprire i picchi."
                 )
         
@@ -330,14 +330,14 @@ class ErlangInboundDiagnostic:
         low_occupancy = results_df[results_df['Occupancy'] < 0.6]
         if len(low_occupancy) > len(results_df) * 0.2:
             suggestions.append(
-                f"🎯 **Bassa utilization**: {len(low_occupancy)} slot ({len(low_occupancy)/len(results_df)*100:.0f}%) con occupancy < 60%. "
+                f"**Bassa utilization**: {len(low_occupancy)} slot ({len(low_occupancy)/len(results_df)*100:.0f}%) con occupancy < 60%. "
                 f"Valuta se consolidare slot o spostare lavoro ad altre fasce."
             )
         
         # Raccomandazioni AHT
         if aht > 400:
             suggestions.append(
-                f"⏱️ **AHT elevato ({aht/60:.1f} min)**: Analizza i driver di durata. "
+                f"⏱**AHT elevato ({aht/60:.1f} min)**: Analizza i driver di durata. "
                 f"Una riduzione del 10% comporterebbe {results_df['Agents Final'].sum() * 0.09:.0f} meno agenti necessari."
             )
         
@@ -345,7 +345,7 @@ class ErlangInboundDiagnostic:
         sl_fail = results_df[results_df['SL Achieved'] < 0.80]
         if len(sl_fail) > 0:
             suggestions.append(
-                f"⚠️ **SL sottotarget**: {len(sl_fail)} slot non raggiungono 80% SL. "
+                f"**SL sottotarget**: {len(sl_fail)} slot non raggiungono 80% SL. "
                 f"Necessari {sl_fail['Agents Final'].sum() - sl_fail['Agents Base'].sum():.0f} agenti aggiuntivi per raggiungere il target."
             )
         

@@ -31,11 +31,11 @@ from src.modules.forecasting.prophet_core import ProphetForecaster, ProphetForec
 
 def render_prophet_config():
     """Renderizza i parametri di configurazione per Prophet"""
-    with st.expander("⚙️ Prophet Configuration", expanded=False):
+    with st.expander("Prophet Configuration", expanded=False):
         config = {}
 
         # Holiday Effects
-        st.subheader("🎉 Holiday Effects")
+        st.subheader("Holiday Effects")
         config['add_holidays'] = st.checkbox(
             "Add Holiday Effects",
             value=False,
@@ -60,7 +60,7 @@ def render_prophet_config():
             )
 
         # Core parameters
-        st.subheader("🔧 Core Parameters")
+        st.subheader("Core Parameters")
 
         config['changepoint_prior_scale'] = st.slider(
             "Trend Flexibility",
@@ -107,7 +107,7 @@ def render_prophet_config():
         )
 
         # Seasonality configuration
-        st.subheader("📊 Seasonality Configuration")
+        st.subheader("Seasonality Configuration")
 
         config['yearly_seasonality'] = st.selectbox(
             "Yearly Seasonality",
@@ -131,7 +131,7 @@ def render_prophet_config():
         )
 
         # Growth Model Configuration
-        st.subheader("📈 Growth Model")
+        st.subheader("Growth Model")
         config['growth'] = st.selectbox(
             "Growth Model",
             options=['linear', 'logistic'],
@@ -140,7 +140,7 @@ def render_prophet_config():
         )
 
         if config['growth'] == 'logistic':
-            st.warning("⚠️ Logistic growth requires 'cap' column in data")
+            st.warning("Logistic growth requires 'cap' column in data")
 
 
 

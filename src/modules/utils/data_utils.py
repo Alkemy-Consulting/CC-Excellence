@@ -93,7 +93,7 @@ def load_data_file(uploaded_file, delimiter: str = ",", date_format: Optional[st
         return df
         
     except Exception as e:
-        st.error(f"❌ Errore nel caricamento del file: {str(e)}")
+        st.error(f"Errore nel caricamento del file: {str(e)}")
         return pd.DataFrame()
 
 def auto_detect_columns(df: pd.DataFrame) -> Tuple[Optional[str], Optional[str]]:
@@ -206,7 +206,7 @@ def get_data_statistics(df: pd.DataFrame, date_col: str, target_col: str) -> Dic
             stats['zero_count'] = (target_series == 0).sum()
     
     except Exception as e:
-        st.warning(f"⚠️ Errore nel calcolo delle statistiche: {str(e)}")
+        st.warning(f"Errore nel calcolo delle statistiche: {str(e)}")
         # Return default stats on error
         stats = {
             'total_records': len(df) if df is not None else 0,
@@ -288,7 +288,7 @@ def detect_outliers(df: pd.DataFrame, target_col: str, method: str = "iqr") -> D
             outlier_stats['bounds'] = {'lower': lower_bound, 'upper': upper_bound}
     
     except Exception as e:
-        st.warning(f"⚠️ Errore nel rilevamento outlier: {str(e)}")
+        st.warning(f"Errore nel rilevamento outlier: {str(e)}")
     
     return outlier_stats
 
@@ -325,7 +325,7 @@ def create_outlier_boxplot(df: pd.DataFrame, target_col: str) -> go.Figure:
         return fig
     
     except Exception as e:
-        st.warning(f"⚠️ Errore nella creazione del boxplot: {str(e)}")
+        st.warning(f"Errore nella creazione del boxplot: {str(e)}")
         return go.Figure()
 
 def validate_data_quality(df: pd.DataFrame, date_col: str, target_col: str) -> Dict[str, Any]:
@@ -484,7 +484,7 @@ def clean_data(df: pd.DataFrame, cleaning_preferences: Dict[str, Any], target_co
             df_clean = handle_missing_values(df_clean, target_col, method)
     
     except Exception as e:
-        st.warning(f"⚠️ Errore nella pulizia dei dati: {str(e)}")
+        st.warning(f"Errore nella pulizia dei dati: {str(e)}")
     
     return df_clean
 
@@ -515,10 +515,10 @@ def aggregate_data(df: pd.DataFrame, date_col: str, target_col: str,
         df_agg = df_agg.dropna(subset=[date_col])
         
         if len(df_agg) < initial_len:
-            st.warning(f"⚠️ Rimosse {initial_len - len(df_agg)} righe con date non valide")
+            st.warning(f"Rimosse {initial_len - len(df_agg)} righe con date non valide")
         
         if df_agg.empty:
-            st.error("❌ Nessun dato valido rimasto dopo la pulizia delle date")
+            st.error("Nessun dato valido rimasto dopo la pulizia delle date")
             return pd.DataFrame()
         
         # Aggrega
@@ -529,7 +529,7 @@ def aggregate_data(df: pd.DataFrame, date_col: str, target_col: str,
         return df_agg
     
     except Exception as e:
-        st.error(f"❌ Errore durante l'aggregazione: {str(e)}")
+        st.error(f"Errore durante l'aggregazione: {str(e)}")
         return pd.DataFrame()
 
 def get_external_regressor_candidates(df: pd.DataFrame, date_col: str, target_col: str) -> List[str]:

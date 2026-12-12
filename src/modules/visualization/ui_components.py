@@ -21,7 +21,7 @@ from modules.prophet_module import render_prophet_config
 
 def render_arima_config():
     """Renderizza i parametri di configurazione per ARIMA"""
-    with st.expander("⚙️ ARIMA Configuration", expanded=False):
+    with st.expander("ARIMA Configuration", expanded=False):
         config = {}
 
         # Auto-ARIMA
@@ -32,7 +32,7 @@ def render_arima_config():
         )
 
         # Manual parameters - sempre visibili ma disabilitati quando auto è attivo
-        st.subheader("📊 Manual ARIMA Parameters")
+        st.subheader("Manual ARIMA Parameters")
 
         is_disabled = config['auto_arima']
 
@@ -61,7 +61,7 @@ def render_arima_config():
         )
 
         if config['auto_arima']:
-            st.subheader("🔍 Auto-ARIMA Configuration")
+            st.subheader("Auto-ARIMA Configuration")
 
             config['max_p'] = st.number_input("Max AR Order", min_value=1, max_value=10, value=5)
             config['max_d'] = st.number_input("Max Differencing", min_value=1, max_value=3, value=2)
@@ -79,7 +79,7 @@ def render_arima_config():
 
 def render_sarima_config():
     """Render SARIMA configuration with proper type conversion"""
-    with st.expander("⚙️ SARIMA Configuration", expanded=False):
+    with st.expander("SARIMA Configuration", expanded=False):
         config = {}
 
         # Auto-SARIMA toggle
@@ -113,7 +113,7 @@ def render_sarima_config():
 
         if config['auto_sarima']:
             # Auto-SARIMA configuration con parametri avanzati
-            st.markdown("**🔍 Auto-SARIMA Configuration**")
+            st.markdown("**Auto-SARIMA Configuration**")
             config.update({
                 'max_p': 3, 'max_d': 2, 'max_q': 3,
                 'max_P': 2, 'max_D': 1, 'max_Q': 2,
@@ -124,7 +124,7 @@ def render_sarima_config():
 
 def render_holtwinters_config():
     """Render Holt-Winters configuration with proper type conversion"""
-    with st.expander("⚙️ Holt-Winters Configuration", expanded=False):
+    with st.expander("Holt-Winters Configuration", expanded=False):
         config = {}
 
         # Auto-Holt-Winters toggle
@@ -173,7 +173,7 @@ def render_holtwinters_config():
 
         if config['auto_holtwinters']:
             # Auto configuration reminder
-            st.info("🔍 **Auto-optimization enabled** - parameters will be automatically optimized")
+            st.info("**Auto-optimization enabled** - parameters will be automatically optimized")
 
         return config
 
@@ -208,7 +208,7 @@ def render_data_upload_section() -> Tuple[Optional[pd.DataFrame], Optional[str],
             'date_format': '%Y-%m-%d'
         }
     else:  # Upload file
-        with st.expander("📂 File Upload Configuration", expanded=False):
+        with st.expander("File Upload Configuration", expanded=False):
             # File format detection
             uploaded_file = st.file_uploader(
                 "Choose a CSV or Excel file",
@@ -217,7 +217,7 @@ def render_data_upload_section() -> Tuple[Optional[pd.DataFrame], Optional[str],
             )
             if uploaded_file:
                 file_format = detect_file_format(uploaded_file)
-                st.success(f"✅ Detected format: {file_format.upper()}")
+                st.success(f"Detected format: {file_format.upper()}")
 
                 # Format-specific options
                 if uploaded_file:
@@ -262,7 +262,7 @@ def render_data_upload_section() -> Tuple[Optional[pd.DataFrame], Optional[str],
                         else:
                             df = pd.read_excel(uploaded_file)
 
-                        st.success(f"✅ File loaded successfully: {len(df)} rows, {len(df.columns)} columns")
+                        st.success(f"File loaded successfully: {len(df)} rows, {len(df.columns)} columns")
 
                         # Robust datetime parsing for selected format and common columns
                         try:
@@ -290,21 +290,21 @@ def render_data_upload_section() -> Tuple[Optional[pd.DataFrame], Optional[str],
                         col1, col2 = st.columns(2)
                         with col1:
                             date_col = st.selectbox(
-                                "📅 Date Column",
+                                "Date Column",
                                 options=df.columns.tolist(),
                                 index=df.columns.tolist().index(detected_date) if detected_date in df.columns else 0,
                                 help="Column containing date/timestamp values"
                             )
                         with col2:
                             target_col = st.selectbox(
-                                "🎯 Target Column", 
+                                "Target Column", 
                                 options=df.columns.tolist(),
                                 index=df.columns.tolist().index(detected_target) if detected_target in df.columns else 1,
                                 help="Column containing the values to forecast"
                             )
 
                     except Exception as e:
-                        st.error(f"❌ Error loading file: {str(e)}")
+                        st.error(f"Error loading file: {str(e)}")
                         return None, None, None, upload_config
 
     return df, date_col, target_col, upload_config
@@ -323,7 +323,7 @@ def render_data_preview_section(df: pd.DataFrame, date_col: str, target_col: str
     Returns:
         pd.DataFrame: DataFrame processato
     """
-    st.header("2. 📊 Data Preview & Statistics")
+    st.header("2. Data Preview & Statistics")
     
     # Convert date column
     if upload_config['source'] == 'upload':
@@ -335,27 +335,27 @@ def render_data_preview_section(df: pd.DataFrame, date_col: str, target_col: str
     initial_rows = len(df)
     df = df.dropna(subset=[date_col])
     if len(df) < initial_rows:
-        st.warning(f"⚠️ Removed {initial_rows - len(df)} rows with invalid dates")
+        st.warning(f"Removed {initial_rows - len(df)} rows with invalid dates")
     
     # Data statistics
     stats = get_data_statistics(df, date_col, target_col)
     
     # Display statistics - layout verticale per la pagina principale
-    st.metric("📈 Records", stats['total_records'])
-    st.metric("📈 Mean", f"{stats['mean_value']:.2f}")
-    st.metric("📈 Std", f"{stats['std_value']:.2f}")
-    st.metric("📈 Min", f"{stats['min_value']:.2f}")
-    st.metric("📈 Max", f"{stats['max_value']:.2f}")
+    st.metric("Records", stats['total_records'])
+    st.metric("Mean", f"{stats['mean_value']:.2f}")
+    st.metric("Std", f"{stats['std_value']:.2f}")
+    st.metric("Min", f"{stats['min_value']:.2f}")
+    st.metric("Max", f"{stats['max_value']:.2f}")
     st.metric("� Days", f"{stats['date_range_days']}")
     
     # Missing values e duplicati in verticale
     if stats['missing_values'] > 0:
-        st.metric("❌ Missing", f"{stats['missing_values']} ({stats['missing_percentage']:.1f}%)")
+        st.metric("Missing", f"{stats['missing_values']} ({stats['missing_percentage']:.1f}%)")
     if stats['duplicate_dates'] > 0:
-        st.metric("🔄 Duplicates", stats['duplicate_dates'])
+        st.metric("Duplicates", stats['duplicate_dates'])
     
     # Data preview
-    with st.expander("🔍 Data Preview", expanded=False):
+    with st.expander("Data Preview", expanded=False):
         st.subheader("First 5 rows")
         st.dataframe(df.head(5), height=150)
         
@@ -363,7 +363,7 @@ def render_data_preview_section(df: pd.DataFrame, date_col: str, target_col: str
         st.dataframe(df.tail(5), height=150)
         
         # Basic time series plot
-        st.subheader("📈 Quick Time Series Plot")
+        st.subheader("Quick Time Series Plot")
         fig = px.line(df.sort_values(date_col), x=date_col, y=target_col, 
                      title=f"Time Series: {target_col}")
         fig.update_layout(height=300)
@@ -382,7 +382,7 @@ def render_data_cleaning_section(df: pd.DataFrame, date_col: str, target_col: st
     
     cleaning_config = {}
     
-    with st.expander("📅 Time Range Filter", expanded=False):
+    with st.expander("Time Range Filter", expanded=False):
         # Date range selection - ensure date column is datetime
         if not pd.api.types.is_datetime64_any_dtype(df[date_col]):
             df[date_col] = pd.to_datetime(df[date_col], errors='coerce')
@@ -412,11 +412,11 @@ def render_data_cleaning_section(df: pd.DataFrame, date_col: str, target_col: st
         ].copy()
         
         if len(df_filtered) != len(df):
-            st.info(f"📊 Filtered from {len(df)} to {len(df_filtered)} records")
+            st.info(f"Filtered from {len(df)} to {len(df_filtered)} records")
         
         cleaning_config['date_range'] = {'start': start_date, 'end': end_date}
     
-    with st.expander("⏱️ Frequency & Aggregation", expanded=False):
+    with st.expander("⏱Frequency & Aggregation", expanded=False):
         # Detect current frequency
         try:
             df_sorted = df_filtered.sort_values(date_col)
@@ -428,7 +428,7 @@ def render_data_cleaning_section(df: pd.DataFrame, date_col: str, target_col: st
         
         current_freq_label = {v: k for k, v in FREQUENCY_MAP.items()}.get(detected_freq, "Daily")
         # Removed the message displaying detected frequency
-        # st.info(f"🔍 Detected frequency: {current_freq_label} ({detected_freq})")
+        # st.info(f"Detected frequency: {current_freq_label} ({detected_freq})")
         
         # Frequency selection
         target_freq_label = st.selectbox(
@@ -449,7 +449,7 @@ def render_data_cleaning_section(df: pd.DataFrame, date_col: str, target_col: st
         # Apply aggregation if frequency changed
         if target_freq != detected_freq:
             df_agg = aggregate_data(df_filtered, date_col, target_col, target_freq, aggregation_method)
-            st.success(f"✅ Aggregated to {target_freq_label} frequency: {len(df_agg)} periods")
+            st.success(f"Aggregated to {target_freq_label} frequency: {len(df_agg)} periods")
         else:
             df_agg = df_filtered.copy()
         
@@ -459,12 +459,12 @@ def render_data_cleaning_section(df: pd.DataFrame, date_col: str, target_col: st
             'aggregation_method': aggregation_method
         }
     
-    with st.expander("❌ Missing Values", expanded=False):
+    with st.expander("Missing Values", expanded=False):
         # Check for missing values
         missing_stats = get_missing_value_stats(df_agg, target_col)
         
         if missing_stats['count'] > 0:
-            st.warning(f"⚠️ Found {missing_stats['count']} missing values ({missing_stats['percentage']:.1f}%)")
+            st.warning(f"Found {missing_stats['count']} missing values ({missing_stats['percentage']:.1f}%)")
             
             missing_method = st.selectbox(
                 "Missing Value Handling",
@@ -474,9 +474,9 @@ def render_data_cleaning_section(df: pd.DataFrame, date_col: str, target_col: st
             
             # Apply missing value handling
             df_agg = handle_missing_values(df_agg, target_col, missing_method)
-            st.success(f"✅ Applied {missing_method} for missing values")
+            st.success(f"Applied {missing_method} for missing values")
         else:
-            st.success("✅ No missing values found")
+            st.success("No missing values found")
             missing_method = "None"
         
         cleaning_config['missing_values'] = {
@@ -484,12 +484,12 @@ def render_data_cleaning_section(df: pd.DataFrame, date_col: str, target_col: st
             'original_count': missing_stats['count']
         }
     
-    with st.expander("📊 Outlier Detection & Handling", expanded=False):
+    with st.expander("Outlier Detection & Handling", expanded=False):
         # Outlier detection
         outlier_stats = detect_outliers(df_agg, target_col)
 
         if outlier_stats['count'] > 0:
-            st.warning(f"⚠️ Found {outlier_stats['count']} outliers ({outlier_stats['percentage']:.1f}%)")
+            st.warning(f"Found {outlier_stats['count']} outliers ({outlier_stats['percentage']:.1f}%)")
 
             handle_outliers = st.checkbox("Handle Outliers", value=False)
 
@@ -502,11 +502,11 @@ def render_data_cleaning_section(df: pd.DataFrame, date_col: str, target_col: st
 
                 # Apply outlier handling
                 df_agg = handle_outliers_data(df_agg, target_col, outlier_method)
-                st.success(f"✅ Applied {outlier_method} for outliers")
+                st.success(f"Applied {outlier_method} for outliers")
             else:
                 outlier_method = "None"
         else:
-            st.success("✅ No outliers detected")
+            st.success("No outliers detected")
             outlier_method = "None"
         
         cleaning_config['outliers'] = {
@@ -514,7 +514,7 @@ def render_data_cleaning_section(df: pd.DataFrame, date_col: str, target_col: st
             'original_count': outlier_stats.get('count', 0)
         }
     
-    with st.expander("🔧 Additional Cleaning Options", expanded=False):
+    with st.expander("Additional Cleaning Options", expanded=False):
         remove_zeros = st.checkbox(
             "Remove Zero Values",
             value=False,
@@ -544,28 +544,28 @@ def render_data_cleaning_section(df: pd.DataFrame, date_col: str, target_col: st
             initial_len = len(df_agg)
             df_agg = df_agg[df_agg[target_col] != 0]
             if len(df_agg) < initial_len:
-                st.info(f"📊 Removed {initial_len - len(df_agg)} zero values")
+                st.info(f"Removed {initial_len - len(df_agg)} zero values")
         
         if clip_negatives:
             negative_count = (df_agg[target_col] < 0).sum()
             if negative_count > 0:
                 df_agg[target_col] = df_agg[target_col].clip(lower=0)
-                st.info(f"📊 Clipped {negative_count} negative values to zero")
+                st.info(f"Clipped {negative_count} negative values to zero")
         
         if remove_duplicates:
             initial_len = len(df_agg)
             df_agg = df_agg.drop_duplicates(subset=[date_col], keep='last')
             if len(df_agg) < initial_len:
-                st.info(f"📊 Removed {initial_len - len(df_agg)} duplicate dates")
+                st.info(f"Removed {initial_len - len(df_agg)} duplicate dates")
         
         if validate_data:
             validation_results = validate_data_quality(df_agg, date_col, target_col)
             if validation_results['errors']:
                 for error in validation_results['errors']:
-                    st.error(f"❌ {error}")
+                    st.error(f"{error}")
             if validation_results['warnings']:
                 for warning in validation_results['warnings']:
-                    st.warning(f"⚠️ {warning}")
+                    st.warning(f"{warning}")
         
         cleaning_config['additional'] = {
             'remove_zeros': remove_zeros,
@@ -576,15 +576,15 @@ def render_data_cleaning_section(df: pd.DataFrame, date_col: str, target_col: st
     
     # Final data summary
     # Removed Cleaned Data Summary section from sidebar
-    # st.subheader("📋 Cleaned Data Summary")
+    # st.subheader("Cleaned Data Summary")
     # final_stats = get_data_statistics(df_agg, date_col, target_col)
     # col1, col2 = st.columns(2)
     # with col1:
-    #     st.metric("📊 Records", final_stats['total_records'])
-    #     st.metric("📈 Mean", f"{final_stats['mean_value']:.2f}")
+    #     st.metric("Records", final_stats['total_records'])
+    #     st.metric("Mean", f"{final_stats['mean_value']:.2f}")
     # with col2:
-    #     st.metric("📅 Days", f"{final_stats['date_range_days']}")
-    #     st.metric("📈 Std", f"{final_stats['std_value']:.2f}")
+    #     st.metric("Days", f"{final_stats['date_range_days']}")
+    #     st.metric("Std", f"{final_stats['std_value']:.2f}")
     
     return df_agg, cleaning_config
 
@@ -605,7 +605,7 @@ def render_model_selection_section() -> Tuple[str, Dict[str, Any]]:
     )
 
     # Show model description
-    st.info(f"ℹ️ {MODEL_DESCRIPTIONS[model]}")
+    st.info(f"ℹ{MODEL_DESCRIPTIONS[model]}")
 
     model_configs = {}
 
@@ -637,7 +637,7 @@ def render_external_regressors_section(df: pd.DataFrame, date_col: str, target_c
         'selected_regressors': []
     }
     
-    with st.expander("📊 External Regressors", expanded=False):
+    with st.expander("External Regressors", expanded=False):
         # Get potential regressor columns
         potential_regressors = df.select_dtypes(include=[np.number]).columns.tolist()
         if target_col in potential_regressors:
@@ -654,7 +654,7 @@ def render_external_regressors_section(df: pd.DataFrame, date_col: str, target_c
             )
         
         if selected_regressors:
-            st.success(f"✅ Selected {len(selected_regressors)} regressors.")
+            st.success(f"Selected {len(selected_regressors)} regressors.")
             regressor_config['selected_regressors'] = selected_regressors
             
             # Configure future value methods for each regressor
@@ -699,14 +699,14 @@ def render_forecast_horizon_section(df: pd.DataFrame, date_col: str,
     """
     Renderizza la sezione per la configurazione dell'orizzonte di previsione
     """
-    st.header("5. 📅 Forecast Horizon")
+    st.header("5. Forecast Horizon")
     
     # Default values
     default_horizon = 30
     min_horizon = 1
     max_horizon = 365
     
-    with st.expander("⚙️ Horizon Parameters", expanded=False):
+    with st.expander("Horizon Parameters", expanded=False):
         # Forecast horizon
         horizon = st.number_input(
             "Forecast Horizon (days)",
@@ -738,7 +738,7 @@ def render_forecast_horizon_section(df: pd.DataFrame, date_col: str,
     # Calculate end date based on horizon
     end_date = start_date + timedelta(days=horizon)
     
-    st.info(f"📅 Forecasting from {start_date} to {end_date} ({horizon} days)")
+    st.info(f"Forecasting from {start_date} to {end_date} ({horizon} days)")
     
     return horizon, start_date, end_date
 
@@ -748,7 +748,7 @@ def render_forecast_config_section() -> Dict[str, Any]:
     """
     st.header("5. Forecast Settings")
     
-    with st.expander("⚙️ Forecast Parameters", expanded=False):
+    with st.expander("Forecast Parameters", expanded=False):
         config = {}
         
         # ===== FORECAST HORIZON - INTELLIGENT CALCULATION =====
@@ -767,7 +767,7 @@ def render_forecast_config_section() -> Dict[str, Any]:
             intelligent_default = max(30, min(365, hist_data_len // 3))
             max_possible_horizon = max(180, hist_data_len)  # At least 180 days, or full data length
             
-            st.info(f"📊 **Data Summary**: {hist_data_len} records from {first_date.date()} to {last_date.date()} ({data_range_days} days)")
+            st.info(f"**Data Summary**: {hist_data_len} records from {first_date.date()} to {last_date.date()} ({data_range_days} days)")
         else:
             intelligent_default = DEFAULT_HORIZON
             max_possible_horizon = 365
@@ -814,9 +814,9 @@ def render_forecast_config_section() -> Dict[str, Any]:
         # Display confirmation
         if last_date:
             forecast_end_date = last_date + pd.Timedelta(days=config['forecast_periods'])
-            st.success(f"✅ **Forecast Horizon**: {config['forecast_periods']} days | From: {last_date.date()} | To: {forecast_end_date.date()}")
+            st.success(f"**Forecast Horizon**: {config['forecast_periods']} days | From: {last_date.date()} | To: {forecast_end_date.date()}")
         else:
-            st.success(f"✅ **Forecast Horizon**: {config['forecast_periods']} days")
+            st.success(f"**Forecast Horizon**: {config['forecast_periods']} days")
         
         # Frequency
         config['frequency'] = st.selectbox(
@@ -858,7 +858,7 @@ def render_forecast_config_section() -> Dict[str, Any]:
                 help="Width of confidence intervals"
             )
         
-    with st.expander("⚙️ Backtesting Parameters", expanded=False):
+    with st.expander("Backtesting Parameters", expanded=False):
         # Backtesting configuration
         config['enable_backtesting'] = st.checkbox(
             "Enable Backtesting",

@@ -8,7 +8,7 @@ from datetime import timedelta
 
 st.set_page_config(layout="wide")
 
-st.title("✅ Adherence Monitoring")
+st.title("Adherence")
 st.markdown("Questo strumento analizza l'aderenza degli agenti confrontando la pianificazione dei turni con i log di stato effettivi.")
 
 # --- Funzioni di Supporto e UI ---
@@ -70,7 +70,7 @@ with st.sidebar:
     if use_default_data:
         schedule_df = get_default_schedule()
         activity_df = get_default_activity_logs()
-        st.info("ℹ️ Dati di esempio caricati.")
+        st.info("ℹDati di esempio caricati.")
     else:
         st.subheader("Pianificazione Turni")
         schedule_file = st.file_uploader("Carica CSV Pianificazione", type=["csv"], help="Deve contenere: Agent, ShiftStart (YYYY-MM-DD HH:MM), ShiftEnd (YYYY-MM-DD HH:MM)")
@@ -83,7 +83,7 @@ with st.sidebar:
             activity_df = read_csv(activity_file)
 
     if schedule_df is not None and activity_df is not None:
-        run_button = st.button("🚀 Calcola Aderenza")
+        run_button = st.button("Calcola Aderenza")
 
 # --- Main App ---
 if 'run_button' in locals() and run_button and schedule_df is not None and activity_df is not None:
@@ -96,7 +96,7 @@ if 'run_button' in locals() and run_button and schedule_df is not None and activ
         st.caption("On Call and Available count until the next event. Unobserved time contributes zero.")
 
     st.markdown("---")
-    st.markdown("### 📊 Risultati di Aderenza")
+    st.markdown("### Risultati di Aderenza")
 
     # KPI Principale
     overall_adherence = adherence_results['Adherence (%)'].mean()
@@ -136,11 +136,11 @@ if 'run_button' in locals() and run_button and schedule_df is not None and activ
         st.dataframe(adherence_results)
         csv = convert_df_to_csv(adherence_results)
         st.download_button(
-            label="📥 Scarica Risultati in CSV",
+            label="Scarica Risultati in CSV",
             data=csv,
             file_name=f'adherence_results_{pd.Timestamp.now().strftime("%Y%m%d_%H%M")}.csv',
             mime='text/csv',
         )
 
 elif not ('run_button' in locals()):
-    st.info("☝️ Per iniziare, carica i file di pianificazione e attività o usa i dati di esempio, poi clicca 'Calcola Aderenza' nella sidebar.")
+    st.info("Per iniziare, carica i file di pianificazione e attività o usa i dati di esempio, poi clicca 'Calcola Aderenza' nella sidebar.")

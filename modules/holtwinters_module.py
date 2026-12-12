@@ -645,7 +645,7 @@ def run_holt_winters_model(df: pd.DataFrame, date_col: str, target_col: str, hor
             st.plotly_chart(fig, width='stretch')
 
             # Bottone di download
-            if st.button("📥 Scarica Forecast in Excel", key="holtwinters_download_btn"):
+            if st.button("Scarica Forecast in Excel", key="holtwinters_download_btn"):
                 buffer = io.BytesIO()
                 forecast_df.to_excel(buffer, index=False, engine='openpyxl')
                 buffer.seek(0)
@@ -1188,24 +1188,24 @@ def create_fitting_log_dropdown(fitting_log: Dict[str, Any]) -> None:
     """
     try:
         if not fitting_log or 'error' in fitting_log:
-            st.warning("⚠️ Fitting log non disponibile")
+            st.warning("Fitting log non disponibile")
             return
         
-        with st.expander("🔧 **Log Completo Fitting Parametri Holt-Winters**", expanded=False):
+        with st.expander("**Log Completo Fitting Parametri Holt-Winters**", expanded=False):
             
             # Header con timestamp
-            st.markdown(f"**📅 Timestamp:** {fitting_log.get('timestamp', 'N/A')}")
-            st.markdown(f"**🤖 Tipo Modello:** {fitting_log.get('model_type', 'N/A')}")
-            st.markdown(f"**🧩 Componenti:** {', '.join(fitting_log.get('model_components', []))}")
+            st.markdown(f"**Timestamp:** {fitting_log.get('timestamp', 'N/A')}")
+            st.markdown(f"**Tipo Modello:** {fitting_log.get('model_type', 'N/A')}")
+            st.markdown(f"**Componenti:** {', '.join(fitting_log.get('model_components', []))}")
             
             # Tabs per organizzare le informazioni
             tab1, tab2, tab3, tab4, tab5 = st.tabs([
-                "📊 Dati", "⚙️ Configurazione", "🎯 Ottimizzazione", 
-                "📈 Performance", "🔍 Validazione"
+                "Dati", "Configurazione", "Ottimizzazione", 
+                "Performance", "Validazione"
             ])
             
             with tab1:
-                st.markdown("### 📊 Informazioni sui Dati")
+                st.markdown("### Informazioni sui Dati")
                 data_info = fitting_log.get('data_info', {})
                 col1, col2 = st.columns(2)
                 
@@ -1222,7 +1222,7 @@ def create_fitting_log_dropdown(fitting_log: Dict[str, Any]) -> None:
                     st.metric("Min-Max", f"{data_info.get('data_min', 0):.2f} - {data_info.get('data_max', 0):.2f}")
             
             with tab2:
-                st.markdown("### ⚙️ Configurazione Modello")
+                st.markdown("### Configurazione Modello")
                 config = fitting_log.get('model_configuration', {})
                 
                 col1, col2 = st.columns(2)
@@ -1239,10 +1239,10 @@ def create_fitting_log_dropdown(fitting_log: Dict[str, Any]) -> None:
                     st.markdown(f"**Ottimizzato:** {config.get('optimized', 'N/A')}")
             
             with tab3:
-                st.markdown("### 🎯 Dettagli Ottimizzazione")
+                st.markdown("### Dettagli Ottimizzazione")
                 
                 # Parametri smoothing
-                st.markdown("#### 📉 Parametri Smoothing")
+                st.markdown("#### Parametri Smoothing")
                 smoothing = fitting_log.get('smoothing_parameters', {})
                 
                 col1, col2, col3 = st.columns(3)
@@ -1262,7 +1262,7 @@ def create_fitting_log_dropdown(fitting_log: Dict[str, Any]) -> None:
                     st.markdown(f"  - Ottimizzato: {smoothing.get('gamma_optimized', 'N/A')}")
                 
                 # Valori iniziali
-                st.markdown("#### 🚀 Valori Iniziali")
+                st.markdown("#### Valori Iniziali")
                 initial = fitting_log.get('initial_values', {})
                 col1, col2, col3 = st.columns(3)
                 with col1:
@@ -1273,7 +1273,7 @@ def create_fitting_log_dropdown(fitting_log: Dict[str, Any]) -> None:
                     st.markdown(f"**Stagionalità Iniziale:** {initial.get('initial_seasonal', 'N/A')}")
                 
                 # Risultati ottimizzazione
-                st.markdown("#### 🔄 Risultati Ottimizzazione")
+                st.markdown("#### Risultati Ottimizzazione")
                 opt_results = fitting_log.get('optimization_results', {})
                 opt_details = fitting_log.get('parameter_optimization_details', {})
                 
@@ -1289,7 +1289,7 @@ def create_fitting_log_dropdown(fitting_log: Dict[str, Any]) -> None:
                     st.markdown(f"**Vincoli:** {opt_details.get('parameter_bounds', 'N/A')}")
             
             with tab4:
-                st.markdown("### 📈 Performance del Modello")
+                st.markdown("### Performance del Modello")
                 performance = fitting_log.get('model_performance', {})
                 summary = fitting_log.get('fitting_summary', {})
                 
@@ -1305,31 +1305,31 @@ def create_fitting_log_dropdown(fitting_log: Dict[str, Any]) -> None:
                     st.metric("Osservazioni Fitted", f"{summary.get('fitted_observations', 'N/A')}")
             
             with tab5:
-                st.markdown("### 🔍 Validazione del Modello")
+                st.markdown("### Validazione del Modello")
                 validation = fitting_log.get('model_validation', {})
                 
                 col1, col2 = st.columns(2)
                 with col1:
-                    st.markdown("#### 📊 Statistiche Residui")
+                    st.markdown("#### Statistiche Residui")
                     st.markdown(f"**Media:** {validation.get('residuals_mean', 'N/A')}")
                     st.markdown(f"**Deviazione Standard:** {validation.get('residuals_std', 'N/A')}")
                     st.markdown(f"**Skewness:** {validation.get('residuals_skewness', 'N/A')}")
                 
                 with col2:
-                    st.markdown("#### 📈 Altri Test")
+                    st.markdown("#### Altri Test")
                     st.markdown(f"**Kurtosis:** {validation.get('residuals_kurtosis', 'N/A')}")
                     st.markdown(f"**Durbin-Watson:** {validation.get('durbin_watson', 'N/A')}")
                     st.markdown(f"**Ljung-Box p-value:** {validation.get('ljung_box_pvalue', 'N/A')}")
                 
                 # Riepilogo fitting
-                st.markdown("#### 📋 Riepilogo Fitting")
+                st.markdown("#### Riepilogo Fitting")
                 st.markdown(f"**Rilevamento Stagionalità:** {summary.get('seasonal_detection', 'N/A')}")
                 st.markdown(f"**Rilevamento Trend:** {summary.get('trend_detection', 'N/A')}")
                 st.markdown(f"**Intervalli di Confidenza:** {summary.get('confidence_intervals', 'N/A')}")
             
             # Download del log
             st.markdown("---")
-            if st.button("📥 Scarica Log Fitting (JSON)", key="holtwinters_log_download"):
+            if st.button("Scarica Log Fitting (JSON)", key="holtwinters_log_download"):
                 import json
                 import io
                 

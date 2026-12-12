@@ -747,13 +747,13 @@ def export_excel(dfs: dict, base_name: str = "Report_Turnistica_Ottimale") -> by
 # UI Streamlit
 # -----------------------------
 st.set_page_config(page_title="Turnistica CP-SAT", layout="wide")
-st.title("📅 Turnistica CP-SAT — Optimizer App")
+st.title("Workforce management")
 
 # Imposta TEMPLATES a una lista vuota per l'inizializzazione globale
 TEMPLATES: List[Template] = []
 
 with st.sidebar:
-    st.header("⚙️ Parametri")
+    st.header("Parametri")
     # Input management
     time_col = st.text_input("Colonna orari (TIME_COL)", value="SLOT ORARIO")
     day_cols = st.text_input("Colonne giorni (CSV)", value="LUN,MAR,MER,GIO,VEN,SAB") # DOM rimosso da default
@@ -822,7 +822,7 @@ with st.sidebar:
     seed = st.number_input("Random seed", min_value=0, max_value=10**9, value=42, step=1)
 
     # Upload fabbisogno
-    st.header("📄 Fabbisogno")
+    st.header("Fabbisogno")
     if st.checkbox("Use sample demand"):
         import numpy as np
         hours = np.arange(8, 20.5, 0.5)
@@ -835,7 +835,7 @@ with st.sidebar:
     else:
         uploaded = st.file_uploader("Carica Excel fabbisogno", type=["xlsx"])
 
-    run_btn = st.button("🚀 Esegui ottimizzazione")
+    run_btn = st.button("Esegui ottimizzazione")
 
 st.info("Suggerimento: carica un file Excel **pulito** con intestazione in riga 1, imposta i parametri e premi **Esegui ottimizzazione**.")
 
@@ -903,7 +903,7 @@ if run_btn:
         }
         
         # 3. Costruzione e Risoluzione
-        st.subheader("🔎 Tracciamento risoluzione (Vedi log console per aggiornamenti in tempo reale)")
+        st.subheader("Tracciamento risoluzione (Vedi log console per aggiornamenti in tempo reale)")
         
         # log_placeholder = st.empty() <--- NON USIAMO ST.EMPTY() PER EVITARE NoSessionContext
         
@@ -927,7 +927,7 @@ if run_btn:
             st.stop()
 
         # 4. Generazione Report
-        st.subheader("📊 Risultati Ottimizzazione")
+        st.subheader("Risultati Ottimizzazione")
         
         roster_df = get_assignments(res, Y, WORKS, DAY_LIST, solver)
         coverage_df = get_coverage(roster_df, demand, ALL_SLOTS)
@@ -938,19 +938,19 @@ if run_btn:
         operator_day_detail = get_operator_day_detail(roster_df)
 
         # 5. Layout risultati Streamlit
-        st.subheader("📋 Riepilogo Settimanale (LUN–SAB)")
+        st.subheader("Riepilogo Settimanale (LUN–SAB)")
         st.dataframe(weekly_summary, use_container_width=True)
 
-        st.subheader("🧑‍💻 Riepilogo Operatori")
+        st.subheader("Riepilogo Operatori")
         st.dataframe(operator_summary, use_container_width=True)
 
-        st.subheader("📈 Dettaglio Copertura per Giorno (LUN–SAB)")
+        st.subheader("Dettaglio Copertura per Giorno (LUN–SAB)")
         tabs = st.tabs(list(day_coverage_views.keys()))
         for i, (day_name, df_view) in enumerate(day_coverage_views.items()):
             with tabs[i]:
                 st.dataframe(df_view, use_container_width=True)
 
-        st.subheader("📅 Matrici Turni Operatore (LUN–SAB)")
+        st.subheader("Matrici Turni Operatore (LUN–SAB)")
         tabs2 = st.tabs([f"Roster - {d}" for d in DAY_LIST[:-1]])
         for i, day in enumerate(DAY_LIST[:-1]):
             with tabs2[i]:
@@ -960,11 +960,11 @@ if run_btn:
                 else:
                     st.dataframe(mat, use_container_width=True)
 
-        st.subheader("👤📅 Dettaglio turni per Operatore/Giorno")
+        st.subheader("Dettaglio turni per Operatore/Giorno")
         st.dataframe(operator_day_detail, use_container_width=True)
 
         # 6. Export Excel
-        st.subheader("⬇️ Export Excel")
+        st.subheader("Export Excel")
         dfs_to_export = {
             'Riepilogo Settimanale': weekly_summary.reset_index().rename(columns={'index':'Giorno'}),
             'Riepilogo Operatori': operator_summary.reset_index().rename(columns={'index':'Agente'}),

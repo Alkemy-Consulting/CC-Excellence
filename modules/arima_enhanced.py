@@ -78,7 +78,7 @@ try:
     STATSMODELS_AVAILABLE = True
 except ImportError:
     STATSMODELS_AVAILABLE = False
-    st.error("❌ Install statsmodels: pip install statsmodels")
+    st.error("Install statsmodels: pip install statsmodels")
 
 try:
     import pmdarima as pm
@@ -86,7 +86,7 @@ try:
     PMDARIMA_AVAILABLE = True
 except ImportError:
     PMDARIMA_AVAILABLE = False
-    st.warning("⚠️ Install pmdarima for auto-ARIMA: pip install pmdarima")
+    st.warning("Install pmdarima for auto-ARIMA: pip install pmdarima")
 
 from src.modules.utils.config import *
 from src.modules.utils.data_utils import *
@@ -131,15 +131,15 @@ def check_stationarity(series: pd.Series, significance_level: float = 0.05) -> D
         
         if adf_stationary and kpss_stationary:
             results['is_stationary'] = True
-            results['recommendation'] = "✅ Series is stationary"
+            results['recommendation'] = "Series is stationary"
         elif not adf_stationary and not kpss_stationary:
             results['is_stationary'] = False  
-            results['recommendation'] = "❌ Series is non-stationary, consider differencing"
+            results['recommendation'] = "Series is non-stationary, consider differencing"
         else:
-            results['recommendation'] = "⚠️ Tests disagree, manual inspection needed"
+            results['recommendation'] = "Tests disagree, manual inspection needed"
         
     except Exception as e:
-        results['recommendation'] = f"❌ Error in stationarity tests: {str(e)}"
+        results['recommendation'] = f"Error in stationarity tests: {str(e)}"
     
     return results
 
@@ -231,7 +231,7 @@ def run_auto_arima(series: pd.Series, seasonal_periods: int,
         Dict: Parametri ottimali e risultati
     """
     if not PMDARIMA_AVAILABLE:
-        st.warning("⚠️ pmdarima not available, using default parameters")
+        st.warning("pmdarima not available, using default parameters")
         return {
             'p': 1, 'd': 1, 'q': 0,
             'P': 0, 'D': 0, 'Q': 0, 's': seasonal_periods,
@@ -240,7 +240,7 @@ def run_auto_arima(series: pd.Series, seasonal_periods: int,
         }
     
     try:
-        with st.spinner("🔍 Running auto-ARIMA optimization..."):
+        with st.spinner("Running auto-ARIMA optimization..."):
             # Run auto-ARIMA
             model = auto_arima(
                 series.dropna(),
@@ -270,13 +270,13 @@ def run_auto_arima(series: pd.Series, seasonal_periods: int,
             'model': model
         }
         
-        st.success(f"✅ Auto-ARIMA completed: ARIMA({order[0]},{order[1]},{order[2]}) x ({seasonal_order[0]},{seasonal_order[1]},{seasonal_order[2]},{seasonal_order[3]})")
-        st.info(f"📊 AIC: {results['aic']:.2f}, BIC: {results['bic']:.2f}")
+        st.success(f"Auto-ARIMA completed: ARIMA({order[0]},{order[1]},{order[2]}) x ({seasonal_order[0]},{seasonal_order[1]},{seasonal_order[2]},{seasonal_order[3]})")
+        st.info(f"AIC: {results['aic']:.2f}, BIC: {results['bic']:.2f}")
         
         return results
         
     except Exception as e:
-        st.error(f"❌ Auto-ARIMA failed: {str(e)}")
+        st.error(f"Auto-ARIMA failed: {str(e)}")
         return {
             'p': 1, 'd': 1, 'q': 0,
             'P': 0, 'D': 0, 'Q': 0, 's': seasonal_periods,
@@ -315,7 +315,7 @@ def fit_arima_model(series: pd.Series, order: Tuple[int, int, int],
         return fitted_model
         
     except Exception as e:
-        st.error(f"❌ Error fitting ARIMA model: {str(e)}")
+        st.error(f"Error fitting ARIMA model: {str(e)}")
         raise
 
 def create_arima_diagnostics(fitted_model: Any, series: pd.Series) -> None:
@@ -326,7 +326,7 @@ def create_arima_diagnostics(fitted_model: Any, series: pd.Series) -> None:
         fitted_model: Modello ARIMA fitted
         series: Serie temporale originale
     """
-    st.subheader("🔬 Model Diagnostics")
+    st.subheader("Model Diagnostics")
     
     try:
         # Get residuals
@@ -389,15 +389,15 @@ def create_arima_diagnostics(fitted_model: Any, series: pd.Series) -> None:
                 significant_lags = (lb_test['lb_pvalue'] < 0.05).sum()
                 
                 if significant_lags == 0:
-                    st.success("✅ Ljung-Box test: No significant autocorrelation in residuals")
+                    st.success("Ljung-Box test: No significant autocorrelation in residuals")
                 else:
-                    st.warning(f"⚠️ Ljung-Box test: {significant_lags} significant lags detected")
+                    st.warning(f"Ljung-Box test: {significant_lags} significant lags detected")
                     
             except:
-                st.info("ℹ️ Ljung-Box test not available")
+                st.info("ℹLjung-Box test not available")
         
         # Model summary
-        st.subheader("📊 Model Summary")
+        st.subheader("Model Summary")
         
         summary_stats = {
             'AIC': fitted_model.aic,
@@ -412,7 +412,7 @@ def create_arima_diagnostics(fitted_model: Any, series: pd.Series) -> None:
                 st.metric(stat, f"{value:.2f}")
         
     except Exception as e:
-        st.warning(f"⚠️ Error creating diagnostics: {str(e)}")
+        st.warning(f"Error creating diagnostics: {str(e)}")
 
 def create_arima_forecast_plot(df: pd.DataFrame, fitted_model: Any, 
                               forecast_values: np.ndarray, 
@@ -432,7 +432,7 @@ def create_arima_forecast_plot(df: pd.DataFrame, fitted_model: Any,
         date_col: Colonna data
         target_col: Colonna target
     """
-    st.subheader("📈 ARIMA Forecast")
+    st.subheader("ARIMA Forecast")
     
     # Create future dates
     last_date = df[date_col].max()
@@ -534,7 +534,7 @@ def perform_arima_backtesting(df: pd.DataFrame, date_col: str, target_col: str,
     test_data = df.iloc[split_idx:].copy()
     
     if len(test_data) == 0:
-        st.warning("⚠️ Not enough data for backtesting")
+        st.warning("Not enough data for backtesting")
         return {}
     
     try:
@@ -568,7 +568,7 @@ def perform_arima_backtesting(df: pd.DataFrame, date_col: str, target_col: str,
             'MAPE': mape
         }
         
-        st.subheader("📊 Backtesting Results")
+        st.subheader("Backtesting Results")
         
         # Display metrics
         col1, col2, col3 = st.columns(3)
@@ -610,7 +610,7 @@ def perform_arima_backtesting(df: pd.DataFrame, date_col: str, target_col: str,
         return metrics
         
     except Exception as e:
-        st.error(f"❌ Backtesting failed: {str(e)}")
+        st.error(f"Backtesting failed: {str(e)}")
         return {}
 
 def run_arima_model(df: pd.DataFrame, date_col: str, target_col: str,
@@ -628,10 +628,10 @@ def run_arima_model(df: pd.DataFrame, date_col: str, target_col: str,
         params: Parametri modello
         **kwargs: Parametri aggiuntivi
     """
-    st.markdown("## 📊 ARIMA/SARIMA Forecasting")
+    st.markdown("## ARIMA/SARIMA Forecasting")
     
     if not STATSMODELS_AVAILABLE:
-        st.error("❌ statsmodels package is required for ARIMA modeling")
+        st.error("statsmodels package is required for ARIMA modeling")
         return
     
     try:
@@ -639,14 +639,14 @@ def run_arima_model(df: pd.DataFrame, date_col: str, target_col: str,
         series = df[target_col].copy()
         
         if len(series) < 20:
-            st.error("❌ Not enough data for ARIMA modeling (minimum 20 points required)")
+            st.error("Not enough data for ARIMA modeling (minimum 20 points required)")
             return
         
         # Detect frequency
         freq = kwargs.get('freq', 'D')
         
         # Stationarity analysis
-        st.subheader("🔍 Stationarity Analysis")
+        st.subheader("Stationarity Analysis")
         stationarity_results = check_stationarity(series)
         
         col1, col2 = st.columns(2)
@@ -661,7 +661,7 @@ def run_arima_model(df: pd.DataFrame, date_col: str, target_col: str,
         if params.get('auto_arima', True):
             # Detect seasonal periods
             seasonal_periods = detect_seasonal_periods(df, date_col, target_col, freq)
-            st.info(f"🔄 Detected seasonal periods: {seasonal_periods}")
+            st.info(f"Detected seasonal periods: {seasonal_periods}")
             
             # Run auto-ARIMA
             auto_results = run_auto_arima(
@@ -688,23 +688,23 @@ def run_arima_model(df: pd.DataFrame, date_col: str, target_col: str,
                 seasonal_order = None
         
         # Display model configuration
-        st.subheader("⚙️ Model Configuration")
+        st.subheader("Model Configuration")
         if seasonal_order and seasonal_order[3] > 1:
-            st.info(f"📊 SARIMA({order[0]},{order[1]},{order[2]}) x ({seasonal_order[0]},{seasonal_order[1]},{seasonal_order[2]},{seasonal_order[3]})")
+            st.info(f"SARIMA({order[0]},{order[1]},{order[2]}) x ({seasonal_order[0]},{seasonal_order[1]},{seasonal_order[2]},{seasonal_order[3]})")
         else:
-            st.info(f"📊 ARIMA({order[0]},{order[1]},{order[2]})")
+            st.info(f"ARIMA({order[0]},{order[1]},{order[2]})")
         
         # Fit model
-        with st.spinner("🔄 Training ARIMA model..."):
+        with st.spinner("Training ARIMA model..."):
             fitted_model = fit_arima_model(series, order, seasonal_order)
         
-        st.success("✅ ARIMA model trained successfully!")
+        st.success("ARIMA model trained successfully!")
         
         # Model diagnostics
         create_arima_diagnostics(fitted_model, series)
         
         # Generate forecast
-        with st.spinner("🔮 Generating forecast..."):
+        with st.spinner("Generating forecast..."):
             forecast_result = fitted_model.forecast(steps=horizon)
             forecast_conf_int = fitted_model.get_forecast(steps=horizon).conf_int()
         
@@ -725,20 +725,20 @@ def run_arima_model(df: pd.DataFrame, date_col: str, target_col: str,
             })
         
         # Forecast summary
-        st.subheader("📋 Forecast Summary")
+        st.subheader("Forecast Summary")
         
         col1, col2, col3 = st.columns(3)
         
         with col1:
-            st.metric("📅 Forecast Periods", horizon)
+            st.metric("Forecast Periods", horizon)
         with col2:
-            st.metric("📈 Average Forecast", f"{forecast_result.mean():.2f}")
+            st.metric("Average Forecast", f"{forecast_result.mean():.2f}")
         with col3:
-            trend = "📈 Increasing" if forecast_result.iloc[-1] > forecast_result.iloc[0] else "📉 Decreasing"
-            st.metric("📊 Trend", trend)
+            trend = "Increasing" if forecast_result.iloc[-1] > forecast_result.iloc[0] else "Decreasing"
+            st.metric("Trend", trend)
         
         # Forecast data table
-        with st.expander("🔍 Detailed Forecast Data"):
+        with st.expander("Detailed Forecast Data"):
             # Create future dates
             last_date = df[date_col].max()
             if freq == 'D':
@@ -760,7 +760,7 @@ def run_arima_model(df: pd.DataFrame, date_col: str, target_col: str,
             st.dataframe(forecast_df, width='stretch')
     
     except Exception as e:
-        st.error(f"❌ Error in ARIMA forecasting: {str(e)}")
+        st.error(f"Error in ARIMA forecasting: {str(e)}")
         st.exception(e)
 
 def run_arima_forecast(df: pd.DataFrame, date_col: str, target_col: str, 
@@ -789,9 +789,9 @@ def run_arima_forecast(df: pd.DataFrame, date_col: str, target_col: str,
                 from pmdarima import auto_arima
                 try:
                     import streamlit as st
-                    st.info("🔍 Auto-ARIMA: Finding optimal parameters...")
+                    st.info("Auto-ARIMA: Finding optimal parameters...")
                 except:
-                    print("🔍 Auto-ARIMA: Finding optimal parameters...")
+                    print("Auto-ARIMA: Finding optimal parameters...")
                     
                 auto_model = auto_arima(
                     time_series,
@@ -806,9 +806,9 @@ def run_arima_forecast(df: pd.DataFrame, date_col: str, target_col: str,
                 p, d, q = auto_model.order
                 try:
                     import streamlit as st
-                    st.success(f"✅ Optimal parameters found: ARIMA({p},{d},{q})")
+                    st.success(f"Optimal parameters found: ARIMA({p},{d},{q})")
                 except:
-                    print(f"✅ Optimal parameters found: ARIMA({p},{d},{q})")
+                    print(f"Optimal parameters found: ARIMA({p},{d},{q})")
             except:
                 try:
                     import streamlit as st
