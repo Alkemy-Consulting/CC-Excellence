@@ -394,7 +394,7 @@ def create_arima_diagnostics(fitted_model: Any, series: pd.Series) -> None:
                     st.warning(f"Ljung-Box test: {significant_lags} significant lags detected")
                     
             except:
-                st.info("ℹLjung-Box test not available")
+                st.info("Ljung-Box test not available")
         
         # Model summary
         st.subheader("Model Summary")

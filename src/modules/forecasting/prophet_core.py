@@ -520,6 +520,10 @@ class ProphetForecaster:
             # Step 2: Prepare data with quality checks
             prophet_df = self.prepare_data(df, date_col, target_col)
             
+            if model_config.get("growth") == "logistic":
+                prophet_df["cap"] = df.loc[prophet_df.index, "cap"] if "cap" in df else model_config.get("cap", np.nan)
+                if not (prophet_df.cap > 0).all():
+                    raise ValueError("Provide positive saturation capacity")
             # Add regressor columns to prophet_df if provided
             if external_regressors and external_regressors.get('selected_regressors'):
                 for regressor in external_regressors.get('selected_regressors', []):
@@ -549,6 +553,8 @@ class ProphetForecaster:
                 # 1.3 Predict on Test Set (e.g. 20%)
                 # Create future df covering only the test period for efficiency
                 future_val = pd.DataFrame({'ds': test_df['ds']})
+                if "cap" in test_df:
+                    future_val["cap"] = test_df.cap
                 if external_regressors:
                     # For validation, use ACTUAL regressor values (since we are in the past)
                     for reg in external_regressors.get('selected_regressors', []):
@@ -635,8 +641,8 @@ class ProphetForecaster:
                 future_prod = self._create_future_regressors(df, future_prod, external_regressors)
             
             # Handle logistic growth cap
-            if model_config.get('growth') == 'logistic' and 'cap' in df.columns:
-                future_prod['cap'] = df['cap'].iloc[-1]  # Use last cap value
+            if model_config.get('growth') == 'logistic' and 'cap' in prophet_df.columns:
+                future_prod['cap'] = prophet_df['cap'].iloc[-1]  # Use last cap value
             
             logger.info(f"Generating final forecast for {forecast_horizon} periods...")
             forecast_prod = model_prod.predict(future_prod)

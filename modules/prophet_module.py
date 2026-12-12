@@ -140,7 +140,8 @@ def render_prophet_config():
         )
 
         if config['growth'] == 'logistic':
-            st.warning("Logistic growth requires 'cap' column in data")
+            config["cap"] = st.number_input("Saturation capacity", min_value=0.01, value=1000.0)
+        return config
 
 
 

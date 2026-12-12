@@ -131,10 +131,9 @@ with st.sidebar:
 # Main content area - FIXED STATE MANAGEMENT
 if not st.session_state.data_loaded:
     # Initial state: prompt user to load data from the sidebar
-    st.markdown("##  Forecasting Tool")
-    st.info("� **Inizia caricando i tuoi dati o selezionando un set di dati di esempio dalla barra laterale.**")
+    st.info("**Inizia caricando i tuoi dati o selezionando un set di dati di esempio dalla barra laterale.**")
 
-elif st.session_state.data_loaded and not st.session_state.get('forecast_results_available', False):
+elif st.session_state.data_loaded:
     # Data loaded - show analysis page (regardless of forecast button state)
     
     # Use cleaned data from session state
@@ -784,7 +783,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                     base_config = {
                         **forecast_config, "external_regressors": regressor_config,
                         'forecast_periods': forecast_config.get('forecast_periods', 30),
-                        'confidence_interval': forecast_config.get('confidence_interval', 0.95),
+                        'confidence_interval': forecast_config.get("confidence_level", 0.95),
                         'train_size': train_size,
                         'enable_backtesting': enable_backtesting
                     }
@@ -837,7 +836,9 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
         
         # Check if forecast results are available to show them
         elif st.session_state.get('forecast_results_available', False):
-            st.info("I risultati del forecasting sono già stati generati. Clicca su 'Run Another Forecast' per eseguire un nuovo forecasting.")
+            display_forecast_results(st.session_state.last_model_name, st.session_state.last_forecast_df,
+                                     st.session_state.last_forecast_metrics, st.session_state.last_forecast_plots)
+
         
         else:
             # Show message to run forecast if no results available yet
@@ -864,7 +865,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                 with col1:
                     st.markdown(f"- **Periodi da prevedere**: {forecast_config.get('forecast_periods', 30)}")
                 with col2:
-                    st.markdown(f"- **Intervallo di confidenza**: {forecast_config.get('confidence_interval', 0.95):.2f}")
+                    st.markdown(f"- **Intervallo di confidenza**: {forecast_config.get("confidence_level", 0.95):.2f}")
                 
                 # Display model-specific parameters
                 if selected_model in model_configs and model_configs[selected_model] is not None:
@@ -950,10 +951,10 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                 quality_issues = []
                 recommendations = []
                 
-                if 'mape' in metrics:
+                if "mape" in metrics and np.isfinite(metrics["mape"]):
                     mape_val = metrics['mape']
                     if mape_val <= 10:
-                        st.success("� **MAPE Eccellente (≤10%)** - Le tue previsioni sono molto accurate!")
+                        st.success("**MAPE Eccellente (≤10%)** - Le tue previsioni sono molto accurate!")
                     elif mape_val <= 20:
                         st.success("**MAPE Buono (10-20%)** - Previsioni accurate con margine di miglioramento")
                         recommendations.append("Per migliorare ulteriormente: considera l'aggiunta di regressori esterni o l'ottimizzazione dei parametri di stagionalità")
@@ -962,11 +963,11 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                         recommendations.append("Azioni consigliate: verifica la presenza di outliers, considera modelli più complessi o aggiungi festività specifiche del tuo dominio")
                         quality_issues.append(f"MAPE elevato ({mape_val:.2f}%)")
                     else:
-                        st.error("**MAPE Scarso (>50%)** - Previsioni poco affidabili")
+                        st.warning("**MAPE Scarso (>50%)** - Previsioni poco affidabili")
                         recommendations.append("Azioni urgenti: rivedi la qualità dei dati, considera preprocessing aggiuntivo, prova modelli alternativi")
                         quality_issues.append(f"MAPE molto alto ({mape_val:.2f}%)")
                 
-                if 'r2' in metrics:
+                if "r2" in metrics and np.isfinite(metrics["r2"]):
                     r2_val = metrics['r2']
                     if r2_val >= 0.8:
                         st.success("**R² Eccellente (≥0.8)** - Il modello spiega molto bene la varianza dei dati")
@@ -977,7 +978,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                         recommendations.append("Per migliorare R²: considera l'aggiunta di trend più complessi o componenti stagionali aggiuntive")
                         quality_issues.append(f"R² moderato ({r2_val:.3f})")
                     else:
-                        st.error("**R² Basso (<0.4)** - Scarsa spiegazione della varianza")
+                        st.warning("**R² Basso (<0.4)** - Scarsa spiegazione della varianza")
                         recommendations.append("Considera: modelli più sofisticati, più dati storici, o regressori esterni rilevanti")
                         quality_issues.append(f"R² basso ({r2_val:.3f})")
                 
@@ -1174,7 +1175,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                         elif cv < 50:
                             st.warning("Variabilità moderata")
                         else:
-                            st.error("Alta variabilità")
+                            st.warning("Alta variabilità")
                     with col4:
                         # Trend analysis
                         if len(forecast_values) > 1:
@@ -1209,7 +1210,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                             st.warning("**Intervalli moderati**: Previsioni con incertezza normale")
                             st.markdown("Considera più dati storici per ridurre l'incertezza")
                         else:
-                            st.error("**Intervalli larghi**: Previsioni con alta incertezza")
+                            st.warning("**Intervalli larghi**: Previsioni con alta incertezza")
                             st.markdown("Il modello ha poca confidenza - rivedi i parametri o i dati")
                     
                     # Practical forecast interpretation
@@ -1304,7 +1305,7 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                                 st.warning("Rumore moderato")
                                 st.markdown("Considera smoothing o preprocessing")
                             else:
-                                st.error("Molto rumore")
+                                st.warning("Molto rumore")
                                 st.markdown("Dati molto rumorosi - migliora la qualità")
                         
                         # Decomposition insights

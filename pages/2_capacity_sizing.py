@@ -74,13 +74,13 @@ def load_template_excel() -> pd.DataFrame:
              '15:00', '15:30', '16:00', '16:30', '17:00', '17:30', '18:00']
     
     rows = []
-    np.random.seed(42)
+    rng = np.random.RandomState(42)
     for queue in queues:
         for day in days:
             for slot in slots:
                 hour = int(slot.split(':')[0])
                 # Simulazione di volumi con picchi
-                base_vol = 15 + np.random.randint(0, 20)
+                base_vol = 15 + rng.randint(0, 20)
                 if 11 <= hour <= 13:  # Picco pranzo
                     base_vol = int(base_vol * 1.3)
                 if 15 <= hour <= 17:  # Picco pomeriggio
@@ -110,8 +110,13 @@ def parse_excel_file(uploaded_file) -> Tuple[pd.DataFrame, List[str]]:
         df_queue = pd.read_excel(uploaded_file, sheet_name=queue_name)
         
         # Prima colonna = slot_time
+        if df_queue.empty or len(df_queue.columns) < 2:
+            raise ValueError(f"{queue_name} needs time slots and at least one day.")
         time_col = df_queue.columns[0]
-        df_queue[time_col] = df_queue[time_col].astype(str)
+        times = pd.to_datetime(df_queue[time_col].astype(str), format="mixed", errors="coerce")
+        df_queue[time_col] = times.dt.strftime("%H:%M")
+        if times.isna().any() or df_queue[time_col].duplicated().any():
+            raise ValueError(f"{queue_name} needs unique HH:MM times.")
         
         # Altre colonne = giorni con volumi
         for day_col in df_queue.columns[1:]:
@@ -119,11 +124,12 @@ def parse_excel_file(uploaded_file) -> Tuple[pd.DataFrame, List[str]]:
                 slot_time = row[time_col]
                 volume = row[day_col]
                 
-                try:
-                    volume = int(volume)
-                except (ValueError, TypeError):
+                if pd.isna(volume):
                     continue
-                
+                volume = float(volume)
+                if not np.isfinite(volume) or volume < 0:
+                    raise ValueError(f"Invalid volume in {queue_name}, {day_col}, {slot_time}")
+
                 rows.append({
                     'slot_time': slot_time,
                     'queue_name': queue_name,
@@ -318,6 +324,13 @@ with st.sidebar:
         # Run Calculation Button
         st.markdown("---")
         
+        if not use_sample_dataset:
+            for queue, group in volumes_df.groupby("queue_name"):
+                times = pd.to_datetime(group.slot_time.drop_duplicates(), format="%H:%M").sort_values()
+                gaps = times.diff().dropna().dt.total_seconds() / 60
+                if len(gaps) and ((gaps % slot_duration != 0).any() or gaps.min() != slot_duration):
+                    st.error(f"Check slot duration for {queue}. Shortest gap is {gaps.min():g} minutes.")
+                    st.stop()
         scenario = dict(model=model_name, target=target_kpi, patience=patience, sl_pct=sl_target,
                         threshold_s=target_answer_time, aht_s=aht, acw_s=acw, slot_min=slot_duration,
                         occupancy_pct=max_occupancy, shrinkage_pct=shrinkage_pct,
@@ -347,7 +360,6 @@ with st.sidebar:
 # Main content area - FIXED STATE MANAGEMENT
 if not st.session_state.capacity_loaded:
     # Initial state: prompt user to load data from the sidebar
-    st.markdown("## Capacity Sizing Tool")
     st.info("**Start by loading your volume data or selecting a sample dataset from the sidebar.**")
 
 elif st.session_state.capacity_loaded and not st.session_state.get('capacity_results_available', False):

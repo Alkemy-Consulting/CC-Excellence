@@ -408,7 +408,7 @@ def run_exploratory_analysis(df, date_col, target_col, freq, selected_metrics,
         else:
             st.warning("Non sono state trovate metriche numeriche valide per la comparazione.")
     elif len(model_metrics) == 1:
-        st.info("ℹSolo un modello è stato eseguito con successo. Per una comparazione completa, prova ad eseguire più modelli.")
+        st.info("Solo un modello è stato eseguito con successo. Per una comparazione completa, prova ad eseguire più modelli.")
     else:
         st.warning("Nessun modello ha restituito metriche valide per la comparazione.")
 

@@ -29,7 +29,7 @@ def generate_sample_data() -> pd.DataFrame:
     Returns:
         pd.DataFrame: Dataset di esempio
     """
-    today = datetime.today()
+    today = pd.Timestamp.today().normalize()
     dates = pd.date_range(start=today - timedelta(days=730), end=today, freq='D')
     
     # Trend crescente

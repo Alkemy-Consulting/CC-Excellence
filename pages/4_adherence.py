@@ -70,7 +70,7 @@ with st.sidebar:
     if use_default_data:
         schedule_df = get_default_schedule()
         activity_df = get_default_activity_logs()
-        st.info("ℹDati di esempio caricati.")
+        st.info("Dati di esempio caricati.")
     else:
         st.subheader("Pianificazione Turni")
         schedule_file = st.file_uploader("Carica CSV Pianificazione", type=["csv"], help="Deve contenere: Agent, ShiftStart (YYYY-MM-DD HH:MM), ShiftEnd (YYYY-MM-DD HH:MM)")
@@ -83,7 +83,10 @@ with st.sidebar:
             activity_df = read_csv(activity_file)
 
     if schedule_df is not None and activity_df is not None:
-        run_button = st.button("Calcola Aderenza")
+        signature = tuple(pd.util.hash_pandas_object(frame).sum() for frame in (schedule_df, activity_df))
+        if st.button("Calcola Aderenza", type="primary"):
+            st.session_state.adherence_run = signature
+        run_button = st.session_state.get("adherence_run") == signature
 
 # --- Main App ---
 if 'run_button' in locals() and run_button and schedule_df is not None and activity_df is not None:

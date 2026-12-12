@@ -59,7 +59,7 @@ class TimeSlotDetector:
             if time_column not in df.columns:
                 return default_interval
             
-            times = pd.to_datetime(df[time_column], format='%H:%M', errors='coerce')
+            times = pd.to_datetime(df[time_column].astype(str), format='mixed', errors='coerce')
             times = times.dropna().sort_values()
             
             if len(times) < 2:
@@ -73,7 +73,7 @@ class TimeSlotDetector:
                 return default_interval
             
             # Prende l'intervallo più frequente
-            interval_minutes = int(round(diffs.median()))
+            interval_minutes = int(diffs.mode().iloc[0])
             
             # Trova l'intervallo più vicino
             closest = min(valid_intervals.keys(), key=lambda x: abs(x - interval_minutes))
@@ -164,6 +164,8 @@ class ErlangInboundDiagnostic:
                             shrinkage: float = 0.25) -> Dict[str, Any]:
         """Genera report completo di diagnostica"""
         
+        if df.empty or slot_column not in df or (day_columns and not set(day_columns) <= set(df)):
+            return {"error": "Check slot and day columns and provide at least one row."}
         # Detect slot interval
         detector = TimeSlotDetector()
         slot_interval = detector.detect_slot_interval(df, slot_column)
@@ -286,7 +288,7 @@ class ErlangInboundDiagnostic:
         elif avg_occ > 0.80:
             diagnostics['occupancy'] = "BUONA: Occupancy al livello ottimale (80-90%)"
         else:
-            diagnostics['occupancy'] = "ℹBASSA: Occupancy < 80%. Possibilità di ottimizzare staffing"
+            diagnostics['occupancy'] = "BASSA: Occupancy < 80%. Possibilità di ottimizzare staffing"
         
         # Check Service Level
         avg_sl = results_df['SL Achieved'].mean()

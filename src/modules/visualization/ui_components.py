@@ -262,6 +262,9 @@ def render_data_upload_section() -> Tuple[Optional[pd.DataFrame], Optional[str],
                         else:
                             df = pd.read_excel(uploaded_file)
 
+                        if df.empty or len(df.columns) < 2:
+                            st.error("Provide a date column, a numeric volume column and at least one row.")
+                            return None, None, None, upload_config
                         st.success(f"File loaded successfully: {len(df)} rows, {len(df.columns)} columns")
 
                         # Robust datetime parsing for selected format and common columns
@@ -346,7 +349,7 @@ def render_data_preview_section(df: pd.DataFrame, date_col: str, target_col: str
     st.metric("Std", f"{stats['std_value']:.2f}")
     st.metric("Min", f"{stats['min_value']:.2f}")
     st.metric("Max", f"{stats['max_value']:.2f}")
-    st.metric("� Days", f"{stats['date_range_days']}")
+    st.metric("Days", f"{stats['date_range_days']}")
     
     # Missing values e duplicati in verticale
     if stats['missing_values'] > 0:
@@ -605,7 +608,7 @@ def render_model_selection_section() -> Tuple[str, Dict[str, Any]]:
     )
 
     # Show model description
-    st.info(f"ℹ{MODEL_DESCRIPTIONS[model]}")
+    st.info(f"{MODEL_DESCRIPTIONS[model]}")
 
     model_configs = {}
 
