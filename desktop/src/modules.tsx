@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { request, type Dataset, type Module, type Parameters, type Preview, type Quality, type Run, type RunSummary, type Scenario, type Workspace } from "./api";
+import { download, request, type Dataset, type Module, type Parameters, type Preview, type Quality, type Run, type RunSummary, type Scenario, type Workspace } from "./api";
 import { ErrorNote, Table, format } from "./components";
 import { ForecastChart } from "./forecast-chart";
 import { Timestral } from "./timestral";
@@ -259,6 +259,11 @@ export function ModulePanel({ module, workspace, datasets, history, onRun }: {
             const result = await request<Run>(`${base}/runs/${run.id}/rerun?license_confirmed=${timestral.confirmed}`, "POST");
             setRun(result); onRun(result); setStatus("Run saved.");
           })}>Run again</button>
+          {["csv", "xlsx", "pdf"].map(extension => <button key={extension} disabled={busy} onClick={() =>
+            action("Preparing export…", async () => {
+              await download(`${base}/runs/${run.id}/export/${extension}`, run.name + "." + extension);
+              setStatus("Export ready.");
+            })}>Export {extension.toUpperCase()}</button>)}
         </div>
       </div>
       {baseline && module === "capacity" && <Table key={baseline.id + run.id} title="Scenario comparison"
