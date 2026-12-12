@@ -1,7 +1,3 @@
-"""
-Test Requirements for CC-Excellence Prophet Module
-Enterprise-level testing dependencies
-"""
 
 # Core testing framework
 pytest>=7.4.0

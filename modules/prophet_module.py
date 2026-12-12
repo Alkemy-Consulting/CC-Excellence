@@ -30,16 +30,38 @@ from src.modules.forecasting.prophet_core import ProphetForecaster, ProphetForec
 # Using the unified implementation from src.modules.forecasting.prophet_core
 
 def render_prophet_config():
-    """
-    Render Prophet configuration UI components - ONLY Prophet-specific parameters
-    General forecast parameters are handled in Forecast Settings section
-    """
+    """Renderizza i parametri di configurazione per Prophet"""
     with st.expander("⚙️ Prophet Configuration", expanded=False):
         config = {}
-        
-        # Core Prophet Parameters
-        st.subheader("🔧 Core Prophet Parameters")
-        
+
+        # Holiday Effects
+        st.subheader("🎉 Holiday Effects")
+        config['add_holidays'] = st.checkbox(
+            "Add Holiday Effects",
+            value=False,
+            help="Include country-specific holidays in the model"
+        )
+
+        if config['add_holidays']:
+            config['holidays_country'] = st.selectbox(
+                "Select Country",
+                options=['US', 'CA', 'UK', 'DE', 'FR', 'IT', 'ES', 'AU', 'JP'],
+                index=0,
+                help="Country for holiday calendar"
+            )
+
+            config['holidays_prior_scale'] = st.slider(
+                "Holidays Impact Strength",
+                min_value=0.01,
+                max_value=50.0,
+                value=10.0,
+                step=0.01,
+                help="Controls the strength of holiday effects. Higher values = stronger impact."
+            )
+
+        # Core parameters
+        st.subheader("🔧 Core Parameters")
+
         config['changepoint_prior_scale'] = st.slider(
             "Trend Flexibility",
             min_value=0.001,
@@ -49,7 +71,25 @@ def render_prophet_config():
             format="%.3f",
             help="Controls trend flexibility. Higher values = more flexible trend"
         )
-        
+
+        config['n_changepoints'] = st.slider(
+            "Number of Changepoints",
+            min_value=1,
+            max_value=50,
+            value=25,
+            step=1,
+            help="Number of potential changepoints to include. Default is 25."
+        )
+
+        config['changepoint_range'] = st.slider(
+            "Changepoint Range",
+            min_value=0.5,
+            max_value=1.0,
+            value=0.8,
+            step=0.05,
+            help="Proportion of history in which trend changes are allowed. Default is 0.8 (80%)."
+        )
+
         config['seasonality_prior_scale'] = st.slider(
             "Seasonality Strength",
             min_value=0.01,
@@ -58,38 +98,38 @@ def render_prophet_config():
             step=0.01,
             help="Controls seasonality strength. Higher values = stronger seasonality"
         )
-        
+
         config['seasonality_mode'] = st.selectbox(
             "Seasonality Mode",
             ['additive', 'multiplicative'],
             index=0,
             help="How seasonality affects the trend"
         )
-        
-        # Seasonality Configuration
+
+        # Seasonality configuration
         st.subheader("📊 Seasonality Configuration")
-        
+
         config['yearly_seasonality'] = st.selectbox(
             "Yearly Seasonality",
             ['auto', True, False],
             index=0,
             help="Automatically detect or manually set yearly patterns"
         )
-        
+
         config['weekly_seasonality'] = st.selectbox(
             "Weekly Seasonality", 
             ['auto', True, False],
             index=0,
             help="Automatically detect or manually set weekly patterns"
         )
-        
+
         config['daily_seasonality'] = st.selectbox(
             "Daily Seasonality",
             ['auto', True, False],
             index=0,
             help="Automatically detect or manually set daily patterns"
         )
-        
+
         # Growth Model Configuration
         st.subheader("📈 Growth Model")
         config['growth'] = st.selectbox(
@@ -98,27 +138,12 @@ def render_prophet_config():
             index=0,
             help="Type of growth trend"
         )
-        
+
         if config['growth'] == 'logistic':
             st.warning("⚠️ Logistic growth requires 'cap' column in data")
-        
-        # Holiday Effects
-        st.subheader("🎉 Holiday Effects")
-        config['add_holidays'] = st.checkbox(
-            "Add Holiday Effects",
-            value=False,
-            help="Include country-specific holidays in the model"
-        )
-        
-        if config['add_holidays']:
-            config['holidays_country'] = st.selectbox(
-                "Select Country",
-                options=['US', 'CA', 'UK', 'DE', 'FR', 'IT', 'ES', 'AU', 'JP'],
-                index=0,
-                help="Country for holiday calendar"
-            )
-        
-        return config
+
+
+
 
 def run_prophet_forecast(df: pd.DataFrame, date_col: str, target_col: str, 
                         model_config: dict, forecast_config: dict,

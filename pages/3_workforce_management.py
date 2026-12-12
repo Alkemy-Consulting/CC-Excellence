@@ -823,7 +823,17 @@ with st.sidebar:
 
     # Upload fabbisogno
     st.header("📄 Fabbisogno")
-    uploaded = st.file_uploader("Carica Excel fabbisogno", type=["xlsx"])
+    if st.checkbox("Use sample demand"):
+        import numpy as np
+        hours = np.arange(8, 20.5, 0.5)
+        peak = 12 * np.exp(-((hours - 11) ** 2) / 4) + 10 * np.exp(-((hours - 16) ** 2) / 5)
+        sample = pd.DataFrame({time_col: [slot_to_hhmm(int(h * 2)) for h in hours]})
+        for day in day_cols_list:
+            sample[day] = (2 + peak * (0.5 if day in ("SAB", "DOM") else 1)).round().astype(int)
+        uploaded = io.BytesIO(export_excel({"Demand": sample}))
+        st.download_button("Download demand template", uploaded.getvalue(), "demand.xlsx")
+    else:
+        uploaded = st.file_uploader("Carica Excel fabbisogno", type=["xlsx"])
 
     run_btn = st.button("🚀 Esegui ottimizzazione")
 
@@ -970,6 +980,8 @@ if run_btn:
                 # I DataFrame matrice hanno 'Operatore' come indice, resetta l'indice per l'export
                 dfs_to_export[f'Roster - {day_name}'] = mat.reset_index().rename(columns={'index':'Operatore'})
                 
+        st.download_button("Download assignments CSV", dfs_to_export["Lista Assegnazioni"].to_csv(index=False), "assignments.csv", on_click="ignore")
+        dfs_to_export["Parameters"] = pd.DataFrame([(k, str(v)) for k, v in cfg.items()], columns=["Parameter", "Value"])
         xlsx_bytes = export_excel(dfs_to_export, base_name="Report_Turnistica_Ottimale")
         
         st.download_button(

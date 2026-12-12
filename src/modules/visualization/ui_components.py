@@ -17,291 +17,165 @@ from ..utils.config import SUPPORTED_HOLIDAY_COUNTRIES
 from ..utils.data_utils import get_holidays_for_country, parse_manual_holidays
 
 # Import model configuration functions
-try:
-    from ...prophet_module import render_prophet_config
-except ImportError:
-    def render_prophet_config():
-        """Renderizza i parametri di configurazione per Prophet"""
-        with st.expander("⚙️ Prophet Configuration", expanded=False):
-            config = {}
-            
-            # Holiday Effects
-            st.subheader("🎉 Holiday Effects")
-            config['add_holidays'] = st.checkbox(
-                "Add Holiday Effects",
-                value=False,
-                help="Include country-specific holidays in the model"
-            )
-            
-            if config['add_holidays']:
-                config['holidays_country'] = st.selectbox(
-                    "Select Country",
-                    options=['US', 'CA', 'UK', 'DE', 'FR', 'IT', 'ES', 'AU', 'JP'],
-                    index=0,
-                    help="Country for holiday calendar"
-                )
-                
-                config['holidays_prior_scale'] = st.slider(
-                    "Holidays Impact Strength",
-                    min_value=0.01,
-                    max_value=50.0,
-                    value=10.0,
-                    step=0.01,
-                    help="Controls the strength of holiday effects. Higher values = stronger impact."
-                )
-            
-            # Core parameters
-            st.subheader("🔧 Core Parameters")
-            
-            config['changepoint_prior_scale'] = st.slider(
-                "Trend Flexibility",
-                min_value=0.001,
-                max_value=0.5,
-                value=0.05,
-                step=0.001,
-                format="%.3f",
-                help="Controls trend flexibility. Higher values = more flexible trend"
-            )
-            
-            config['n_changepoints'] = st.slider(
-                "Number of Changepoints",
-                min_value=1,
-                max_value=50,
-                value=25,
-                step=1,
-                help="Number of potential changepoints to include. Default is 25."
-            )
-            
-            config['changepoint_range'] = st.slider(
-                "Changepoint Range",
-                min_value=0.5,
-                max_value=1.0,
-                value=0.8,
-                step=0.05,
-                help="Proportion of history in which trend changes are allowed. Default is 0.8 (80%)."
-            )
-            
-            config['seasonality_prior_scale'] = st.slider(
-                "Seasonality Strength",
-                min_value=0.01,
-                max_value=100.0,
-                value=10.0,
-                step=0.01,
-                help="Controls seasonality strength. Higher values = stronger seasonality"
-            )
-            
-            config['seasonality_mode'] = st.selectbox(
-                "Seasonality Mode",
-                ['additive', 'multiplicative'],
-                index=0,
-                help="How seasonality affects the trend"
-            )
-            
-            # Seasonality configuration
-            st.subheader("📊 Seasonality Configuration")
-            
-            config['yearly_seasonality'] = st.selectbox(
-                "Yearly Seasonality",
-                ['auto', True, False],
-                index=0,
-                help="Automatically detect or manually set yearly patterns"
-            )
-            
-            config['weekly_seasonality'] = st.selectbox(
-                "Weekly Seasonality", 
-                ['auto', True, False],
-                index=0,
-                help="Automatically detect or manually set weekly patterns"
-            )
-            
-            config['daily_seasonality'] = st.selectbox(
-                "Daily Seasonality",
-                ['auto', True, False],
-                index=0,
-                help="Automatically detect or manually set daily patterns"
-            )
-            
-            # Growth Model Configuration
-            st.subheader("📈 Growth Model")
-            config['growth'] = st.selectbox(
-                "Growth Model",
-                options=['linear', 'logistic'],
-                index=0,
-                help="Type of growth trend"
-            )
-            
-            if config['growth'] == 'logistic':
-                st.warning("⚠️ Logistic growth requires 'cap' column in data")
-            
-        
-           
+from modules.prophet_module import render_prophet_config
 
-try:
-    from ...arima_module import render_arima_config
-except ImportError:
-    def render_arima_config():
-        """Renderizza i parametri di configurazione per ARIMA"""
-        with st.expander("⚙️ ARIMA Configuration", expanded=False):
-            config = {}
-            
-            # Auto-ARIMA
-            config['auto_arima'] = st.checkbox(
-                "Auto-ARIMA",
-                value=True,
-                help="Automatically find optimal parameters using statistical tests"
-            )
-            
-            # Manual parameters - sempre visibili ma disabilitati quando auto è attivo
-            st.subheader("📊 Manual ARIMA Parameters")
-            
-            is_disabled = config['auto_arima']
-            
-            config['p'] = st.number_input(
-                "AR Order (p)",
-                min_value=0,
-                max_value=10,
-                value=1,
-                help="Autoregressive order - number of lag observations"
-            )
-            
-            config['d'] = st.number_input(
-                "Differencing (d)",
-                min_value=0,
-                max_value=5,
-                value=1,
-                help="Degree of differencing to make series stationary"
-            )
-            
-            config['q'] = st.number_input(
-                "MA Order (q)",
-                min_value=0,
-                max_value=10,
-                value=1,
-                help="Moving average order - size of moving average window"
-            )
-            
-            if config['auto_arima']:
-                st.subheader("🔍 Auto-ARIMA Configuration")
-                
-                config['max_p'] = st.number_input("Max AR Order", min_value=1, max_value=10, value=5)
-                config['max_d'] = st.number_input("Max Differencing", min_value=1, max_value=3, value=2)
-                config['max_q'] = st.number_input("Max MA Order", min_value=1, max_value=10, value=5)
-                
-                config['information_criterion'] = st.selectbox(
-                    "Information Criterion",
-                    ['aic', 'bic', 'hqic'],
-                    help="Criterion for model selection"
-                )
-                config['stepwise'] = st.checkbox("Stepwise Search", value=True)
-                config['suppress_warnings'] = st.checkbox("Suppress Warnings", value=True)
-            
-            return config
+def render_arima_config():
+    """Renderizza i parametri di configurazione per ARIMA"""
+    with st.expander("⚙️ ARIMA Configuration", expanded=False):
+        config = {}
 
-try:
-    from ..forecasting.sarima_module import render_sarima_config
-except ImportError:
-    def render_sarima_config():
-        """Render SARIMA configuration with proper type conversion"""
-        with st.expander("⚙️ SARIMA Configuration", expanded=False):
-            config = {}
-            
-            # Auto-SARIMA toggle
-            config['auto_sarima'] = st.checkbox("Auto-SARIMA", value=True, 
-                                               help="Automatically optimize SARIMA parameters")
-            
-            is_disabled = config['auto_sarima']
-            
-            # Manual configuration - sempre visibili ma disabilitati quando auto è attivo
-            st.markdown("**Non-seasonal Parameters**")
-            col1, col2, col3 = st.columns(3)
-            
-            with col1:
-                config['p'] = int(st.number_input("p (AR order)", min_value=0, max_value=5, value=1, disabled=is_disabled))
-            with col2:
-                config['d'] = int(st.number_input("d (Differencing)", min_value=0, max_value=2, value=1, disabled=is_disabled))
-            with col3:
-                config['q'] = int(st.number_input("q (MA order)", min_value=0, max_value=5, value=1, disabled=is_disabled))
-            
-            st.markdown("**Seasonal Parameters**")
-            col1, col2, col3, col4 = st.columns(4)
-            
-            with col1:
-                config['P'] = int(st.number_input("P (Seasonal AR)", min_value=0, max_value=3, value=1, disabled=is_disabled))
-            with col2:
-                config['D'] = int(st.number_input("D (Seasonal Diff)", min_value=0, max_value=1, value=1, disabled=is_disabled))
-            with col3:
-                config['Q'] = int(st.number_input("Q (Seasonal MA)", min_value=0, max_value=3, value=1, disabled=is_disabled))
-            with col4:
-                config['seasonal_period'] = int(st.number_input("Seasonal Period", min_value=2, max_value=365, value=12, disabled=is_disabled))
-                
-            if config['auto_sarima']:
-                # Auto-SARIMA configuration con parametri avanzati
-                st.markdown("**🔍 Auto-SARIMA Configuration**")
-                config.update({
-                    'max_p': 3, 'max_d': 2, 'max_q': 3,
-                    'max_P': 2, 'max_D': 1, 'max_Q': 2,
-                    'information_criterion': 'aic'
-                })
-            
-            return config
+        # Auto-ARIMA
+        config['auto_arima'] = st.checkbox(
+            "Auto-ARIMA",
+            value=True,
+            help="Automatically find optimal parameters using statistical tests"
+        )
 
-try:
-    from ...holtwinters_module import render_holtwinters_config
-except ImportError:
-    def render_holtwinters_config():
-        """Render Holt-Winters configuration with proper type conversion"""
-        with st.expander("⚙️ Holt-Winters Configuration", expanded=False):
-            config = {}
-            
-            # Auto-Holt-Winters toggle
-            config['auto_holtwinters'] = st.checkbox("Auto-Holt-Winters", value=True,
-                                                    help="Automatically optimize all Holt-Winters parameters")
-            
-            is_disabled = config['auto_holtwinters']
-            
-            # Manual configuration - sempre visibili ma disabilitati quando auto è attivo
-            st.markdown("**Core Parameters**")
-            
-            config['trend_type'] = st.selectbox("Trend Type", 
-                                              options=['add', 'mul', None], 
-                                              index=0,
-                                              help="Type of trend component")
-            
-            config['seasonal_type'] = st.selectbox("Seasonal Type", 
-                                              options=['add', 'mul', None], 
-                                              index=0,
-                                              help="Type of seasonal component")
-            
-            config['damped_trend'] = st.checkbox("Damped Trend", value=False,
-                                               help="Apply damping to trend component")
-            
-            config['seasonal_periods'] = int(st.number_input("Seasonal Periods", 
-                                                           min_value=2, max_value=365, value=12,
-                                                           help="Number of periods in seasonal cycle"))
-            
-            # Smoothing parameters - sempre visibili ma con logica migliorata
-            st.markdown("**Smoothing Parameters**")
-            
-            # Alpha (Level) - Prima riga
-            config['alpha'] = float(st.slider("Alpha (Level)", min_value=0.01, max_value=1.0, value=0.2, step=0.01, disabled=is_disabled))
-            if is_disabled:
-                config['alpha'] = None
-            
-            # Beta (Trend) - Seconda riga
-            config['beta'] = float(st.slider("Beta (Trend)", min_value=0.01, max_value=1.0, value=0.1, step=0.01, disabled=is_disabled or not config['trend_type']))
-            if is_disabled or not config['trend_type']:
-                config['beta'] = None
-            
-            # Gamma (Seasonal) - Terza riga
-            config['gamma'] = float(st.slider("Gamma (Seasonal)", min_value=0.01, max_value=1.0, value=0.1, step=0.01, disabled=is_disabled or not config['seasonal_type']))
-            if is_disabled or not config['seasonal_type']:
-                config['gamma'] = None
-                    
-            if config['auto_holtwinters']:
-                # Auto configuration reminder
-                st.info("🔍 **Auto-optimization enabled** - parameters will be automatically optimized")
-            
-            return config
+        # Manual parameters - sempre visibili ma disabilitati quando auto è attivo
+        st.subheader("📊 Manual ARIMA Parameters")
+
+        is_disabled = config['auto_arima']
+
+        config['p'] = st.number_input(
+            "AR Order (p)",
+            min_value=0,
+            max_value=10,
+            value=1,
+            help="Autoregressive order - number of lag observations"
+        )
+
+        config['d'] = st.number_input(
+            "Differencing (d)",
+            min_value=0,
+            max_value=5,
+            value=1,
+            help="Degree of differencing to make series stationary"
+        )
+
+        config['q'] = st.number_input(
+            "MA Order (q)",
+            min_value=0,
+            max_value=10,
+            value=1,
+            help="Moving average order - size of moving average window"
+        )
+
+        if config['auto_arima']:
+            st.subheader("🔍 Auto-ARIMA Configuration")
+
+            config['max_p'] = st.number_input("Max AR Order", min_value=1, max_value=10, value=5)
+            config['max_d'] = st.number_input("Max Differencing", min_value=1, max_value=3, value=2)
+            config['max_q'] = st.number_input("Max MA Order", min_value=1, max_value=10, value=5)
+
+            config['information_criterion'] = st.selectbox(
+                "Information Criterion",
+                ['aic', 'bic', 'hqic'],
+                help="Criterion for model selection"
+            )
+            config['stepwise'] = st.checkbox("Stepwise Search", value=True)
+            config['suppress_warnings'] = st.checkbox("Suppress Warnings", value=True)
+
+        return config
+
+def render_sarima_config():
+    """Render SARIMA configuration with proper type conversion"""
+    with st.expander("⚙️ SARIMA Configuration", expanded=False):
+        config = {}
+
+        # Auto-SARIMA toggle
+        config['auto_sarima'] = st.checkbox("Auto-SARIMA", value=True, 
+                                           help="Automatically optimize SARIMA parameters")
+
+        is_disabled = config['auto_sarima']
+
+        # Manual configuration - sempre visibili ma disabilitati quando auto è attivo
+        st.markdown("**Non-seasonal Parameters**")
+        col1, col2, col3 = st.columns(3)
+
+        with col1:
+            config['p'] = int(st.number_input("p (AR order)", min_value=0, max_value=5, value=1, disabled=is_disabled))
+        with col2:
+            config['d'] = int(st.number_input("d (Differencing)", min_value=0, max_value=2, value=1, disabled=is_disabled))
+        with col3:
+            config['q'] = int(st.number_input("q (MA order)", min_value=0, max_value=5, value=1, disabled=is_disabled))
+
+        st.markdown("**Seasonal Parameters**")
+        col1, col2, col3, col4 = st.columns(4)
+
+        with col1:
+            config['P'] = int(st.number_input("P (Seasonal AR)", min_value=0, max_value=3, value=1, disabled=is_disabled))
+        with col2:
+            config['D'] = int(st.number_input("D (Seasonal Diff)", min_value=0, max_value=1, value=1, disabled=is_disabled))
+        with col3:
+            config['Q'] = int(st.number_input("Q (Seasonal MA)", min_value=0, max_value=3, value=1, disabled=is_disabled))
+        with col4:
+            config['seasonal_period'] = int(st.number_input("Seasonal Period", min_value=2, max_value=365, value=12, disabled=is_disabled))
+
+        if config['auto_sarima']:
+            # Auto-SARIMA configuration con parametri avanzati
+            st.markdown("**🔍 Auto-SARIMA Configuration**")
+            config.update({
+                'max_p': 3, 'max_d': 2, 'max_q': 3,
+                'max_P': 2, 'max_D': 1, 'max_Q': 2,
+                'information_criterion': 'aic'
+            })
+
+        return config
+
+def render_holtwinters_config():
+    """Render Holt-Winters configuration with proper type conversion"""
+    with st.expander("⚙️ Holt-Winters Configuration", expanded=False):
+        config = {}
+
+        # Auto-Holt-Winters toggle
+        config['auto_holtwinters'] = st.checkbox("Auto-Holt-Winters", value=True,
+                                                help="Automatically optimize all Holt-Winters parameters")
+
+        is_disabled = config['auto_holtwinters']
+
+        # Manual configuration - sempre visibili ma disabilitati quando auto è attivo
+        st.markdown("**Core Parameters**")
+
+        config['trend_type'] = st.selectbox("Trend Type", 
+                                          options=['add', 'mul', None], 
+                                          index=0,
+                                          help="Type of trend component")
+
+        config['seasonal_type'] = st.selectbox("Seasonal Type", 
+                                          options=['add', 'mul', None], 
+                                          index=0,
+                                          help="Type of seasonal component")
+
+        config['damped_trend'] = st.checkbox("Damped Trend", value=False,
+                                           help="Apply damping to trend component")
+
+        config['seasonal_periods'] = int(st.number_input("Seasonal Periods", 
+                                                       min_value=2, max_value=365, value=12,
+                                                       help="Number of periods in seasonal cycle"))
+
+        # Smoothing parameters - sempre visibili ma con logica migliorata
+        st.markdown("**Smoothing Parameters**")
+
+        # Alpha (Level) - Prima riga
+        config['alpha'] = float(st.slider("Alpha (Level)", min_value=0.01, max_value=1.0, value=0.2, step=0.01, disabled=is_disabled))
+        if is_disabled:
+            config['alpha'] = None
+
+        # Beta (Trend) - Seconda riga
+        config['beta'] = float(st.slider("Beta (Trend)", min_value=0.01, max_value=1.0, value=0.1, step=0.01, disabled=is_disabled or not config['trend_type']))
+        if is_disabled or not config['trend_type']:
+            config['beta'] = None
+
+        # Gamma (Seasonal) - Terza riga
+        config['gamma'] = float(st.slider("Gamma (Seasonal)", min_value=0.01, max_value=1.0, value=0.1, step=0.01, disabled=is_disabled or not config['seasonal_type']))
+        if is_disabled or not config['seasonal_type']:
+            config['gamma'] = None
+
+        if config['auto_holtwinters']:
+            # Auto configuration reminder
+            st.info("🔍 **Auto-optimization enabled** - parameters will be automatically optimized")
+
+        return config
 
 def render_data_upload_section() -> Tuple[Optional[pd.DataFrame], Optional[str], Optional[str], Dict[str, Any]]:
     """
