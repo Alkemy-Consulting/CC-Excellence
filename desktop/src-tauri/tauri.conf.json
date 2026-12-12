@@ -28,7 +28,7 @@
     "icon": ["icons/icon.ico"],
     "windows": {
       "webviewInstallMode": {"type": "offlineInstaller"},
-      "nsis": {"installMode": "currentUser"}
+      "nsis": {"installMode": "currentUser", "compression": "zlib"}
     }
   }
 }

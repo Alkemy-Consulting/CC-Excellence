@@ -1,3 +1,4 @@
+from io import BytesIO
 from pathlib import Path
 import json
 import subprocess
@@ -5,6 +6,7 @@ import sys
 
 from fastapi.testclient import TestClient
 import httpx
+from openpyxl import Workbook
 import pytest
 
 from ccx_sidecar.api import create_app
@@ -113,6 +115,29 @@ def test_scheduling_demo_and_adherence(desktop):
     })["result"]
     assert adherence["summary"]["adherence_percent"] == 75
     assert adherence["tables"]["Adherence"][0]["Adherent Time (min)"] == 45
+
+
+def test_excel_sheet_preview_and_quality(desktop):
+    client, workspace = desktop
+    workbook = Workbook()
+    workbook.active.title = "Summary"
+    workbook.active.append(["Name", "Value"])
+    workbook.active.append(["Volume", 42])
+    sheet = workbook.create_sheet("Daily volume")
+    sheet.append(["Date", "Contacts"])
+    for date, contacts in [("2026-01-05", 16), ("2026-01-06", 17), ("2026-01-07", 18)]:
+        sheet.append([date, contacts])
+    stream = BytesIO()
+    workbook.save(stream)
+    data = upload(client, workspace, "demo.xlsx", stream.getvalue())
+    assert data["sheets"] == ["Summary", "Daily volume"]
+    path = f"{workspace}/datasets/{data['id']}"
+    setup = client.get(path, params={"sheet": "Daily volume"})
+    assert setup.json()["columns"] == ["Date", "Contacts"]
+    result = client.post(path + "/quality", json={
+        "sheet": "Daily volume", "date_column": "Date", "value_column": "Contacts",
+    })
+    assert result.status_code == 200 and result.json()["frequency"] == "D"
 
 
 def test_workspace_backup_and_result_exports(desktop):
