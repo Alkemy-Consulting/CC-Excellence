@@ -8,7 +8,7 @@ import pandas as pd
 import numpy as np
 from datetime import datetime, timedelta
 
-def test_prophet_enhanced():
+def check_prophet_enhanced():
     print("🧪 Testing Prophet Enhanced Functionality")
     
     try:
@@ -37,15 +37,15 @@ def test_prophet_enhanced():
         }
         
         # Import and test enhanced function
-        from modules.prophet_module import build_and_forecast_prophet_enhanced
+        from modules.prophet_module import run_prophet_forecast
         print("✅ Enhanced Prophet function imported successfully")
         
         # Test standard function (without auto-tune)
         config_standard = config.copy()
         config_standard['auto_tune'] = False
         
-        from modules.forecast_engine import run_prophet_standard
-        forecast_df, metrics, model_info = run_prophet_standard(df, config_standard, 30)
+        forecast_df, metrics, model_info = run_prophet_forecast(df, 'ds', 'y', config_standard, {'forecast_periods': 30})
+        assert forecast_df.is_forecast.sum() == 30
         print(f"✅ Standard Prophet test successful: {len(forecast_df)} forecast points")
         print(f"   Metrics: {metrics}")
         
@@ -59,4 +59,8 @@ def test_prophet_enhanced():
         return False
 
 if __name__ == "__main__":
-    test_prophet_enhanced()
+    check_prophet_enhanced()
+
+
+def test_prophet_enhanced():
+    assert check_prophet_enhanced()

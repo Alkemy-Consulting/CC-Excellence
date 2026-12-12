@@ -11,11 +11,11 @@ warnings.filterwarnings('ignore')
 sys.path.append('/workspaces/CC-Excellence')
 sys.path.append('/workspaces/CC-Excellence/modules')
 
-def test_sarima_import():
+def check_sarima_import():
     print("🧪 Testing SARIMA import fix...")
     
     try:
-        from modules.sarima_enhanced import run_sarima_forecast, SARIMA_AVAILABLE
+        from src.modules.forecasting.sarima_enhanced import run_sarima_forecast, SARIMA_AVAILABLE
         print(f"✅ SARIMA module imported successfully!")
         print(f"   SARIMA available: {SARIMA_AVAILABLE}")
         
@@ -32,7 +32,7 @@ def test_sarima_import():
         traceback.print_exc()
         return False
 
-def test_all_model_imports():
+def check_all_model_imports():
     print("\n🔧 Testing all enhanced model imports...")
     
     success_count = 0
@@ -40,7 +40,7 @@ def test_all_model_imports():
     
     # Test Prophet
     try:
-        from modules.prophet_enhanced import run_prophet_model
+        from modules.prophet_module import run_prophet_forecast
         print("✅ Prophet enhanced imported")
         success_count += 1
     except Exception as e:
@@ -56,7 +56,7 @@ def test_all_model_imports():
     
     # Test SARIMA
     try:
-        from modules.sarima_enhanced import run_sarima_forecast, SARIMA_AVAILABLE
+        from src.modules.forecasting.sarima_enhanced import run_sarima_forecast, SARIMA_AVAILABLE
         print(f"✅ SARIMA enhanced imported (available: {SARIMA_AVAILABLE})")
         success_count += 1
     except Exception as e:
@@ -72,7 +72,7 @@ def test_all_model_imports():
     
     return success_count, total_tests
 
-def test_forecast_engine():
+def check_forecast_engine():
     print("\n🚀 Testing forecast engine with fixed imports...")
     
     try:
@@ -96,9 +96,9 @@ if __name__ == "__main__":
     print("=" * 50)
     
     # Test individual imports
-    sarima_ok = test_sarima_import()
-    success, total = test_all_model_imports()
-    engine_ok = test_forecast_engine()
+    sarima_ok = check_sarima_import()
+    success, total = check_all_model_imports()
+    engine_ok = check_forecast_engine()
     
     print("\n" + "=" * 50)
     print(f"📊 Results: {success}/{total} models imported successfully")
@@ -111,3 +111,15 @@ if __name__ == "__main__":
         print("⚠️ Some compatibility issues remain.")
         
     print("\nNext step: Try running the Streamlit app!")
+
+
+def test_sarima_import():
+    assert check_sarima_import()
+
+
+def test_all_model_imports():
+    assert check_all_model_imports() == (4, 4)
+
+
+def test_forecast_engine():
+    assert check_forecast_engine()

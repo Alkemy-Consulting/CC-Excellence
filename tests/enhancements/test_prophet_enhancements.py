@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 import warnings
 warnings.filterwarnings('ignore')
 
-def test_prophet_enhancements():
+def check_prophet_enhancements():
     """Test all implemented Prophet module enhancements"""
     
     print("🧪 TESTING PROPHET MODULE ENHANCEMENTS")
@@ -21,13 +21,15 @@ def test_prophet_enhancements():
     
     try:
         # Import enhanced modules
-        from modules.prophet_module import (
-            run_prophet_forecast, 
-            create_prophet_forecast_chart,
-            validate_prophet_inputs,
-            generate_data_hash,
-            optimize_dataframe_for_prophet
-        )
+        from modules.prophet_module import run_prophet_forecast
+        from src.modules.forecasting.prophet_core import ProphetForecaster
+        engine = ProphetForecaster()
+        optimize_dataframe_for_prophet = engine.optimize_dataframe
+
+        def validate_prophet_inputs(data, date, value):
+            valid, error = engine.validate_inputs(data, date, value, {})
+            if not valid:
+                raise ValueError(error)
         print("✅ 1. All enhanced functions imported successfully")
         
         # Create test data
@@ -55,16 +57,16 @@ def test_prophet_enhancements():
         # Test invalid cases
         try:
             validate_prophet_inputs(pd.DataFrame(), 'date', 'value')
-            print("❌ Should have failed for empty DataFrame")
+            raise AssertionError("Should have failed for empty DataFrame")
             return False
         except ValueError:
             print("✅ Correctly caught empty DataFrame")
         
         try:
             validate_prophet_inputs(test_df, 'nonexistent', 'value')
-            print("❌ Should have failed for nonexistent column")
+            raise AssertionError("Should have failed for nonexistent column")
             return False
-        except KeyError:
+        except ValueError:
             print("✅ Correctly caught missing column")
         
         # Test 2: Performance Optimizations
@@ -146,21 +148,21 @@ def test_prophet_enhancements():
         
         # Test with problematic data
         bad_data = test_df.copy()
-        bad_data['value'].iloc[:50] = np.nan  # Add many missing values
+        bad_data.loc[:49, 'value'] = np.nan  # Add many missing values
         
         try:
             validate_prophet_inputs(bad_data, 'date', 'value')
-            print("❌ Should have failed for too many missing values")
+            raise AssertionError("Should have failed for too many missing values")
         except ValueError as e:
             print("✅ Correctly caught excessive missing values")
         
         # Test with infinite values
         inf_data = test_df.copy()
-        inf_data['value'].iloc[0] = np.inf
+        inf_data.loc[0, 'value'] = np.inf
         
         try:
             validate_prophet_inputs(inf_data, 'date', 'value')
-            print("❌ Should have failed for infinite values")
+            raise AssertionError("Should have failed for infinite values")
         except ValueError as e:
             print("✅ Correctly caught infinite values")
         
@@ -185,10 +187,14 @@ def test_prophet_enhancements():
         return False
 
 if __name__ == "__main__":
-    success = test_prophet_enhancements()
+    success = check_prophet_enhancements()
     if success:
         print("\n🎉 All tests passed! Prophet module enhanced successfully.")
         exit(0)
     else:
         print("\n💥 Some tests failed! Check the issues above.")
         exit(1)
+
+
+def test_prophet_enhancements():
+    assert check_prophet_enhancements()

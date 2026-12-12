@@ -146,7 +146,7 @@ def test_forecast_logic():
     print("   • User can navigate back to data analysis or run new forecasts")
     print("   • NO automatic re-execution on app rerun")
     
-    return True
+    assert state == "DATA_ANALYSIS"
 
 if __name__ == "__main__":
     test_forecast_logic()
