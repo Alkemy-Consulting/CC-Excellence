@@ -1,5 +1,40 @@
 # GitHub Copilot Instructions - CC-Excellence Forecasting Tool
 
+> Quick summary (agent primer):
+> - Multi-layer architecture: UI pages (`app.py` & `pages/*`) -> UI components (`src/modules/visualization`) -> orchestrator (`modules/forecast_engine.py`) -> business logic (`src/modules/forecasting/*`).
+> - Workflows: venv setup -> `pip install -r requirements.txt` -> `streamlit run app.py` -> `bash tests/run_tests.sh` to run tests and generate coverage.
+> - Conventions: `render_*_config()` returns dicts (do not mutate `st.session_state`). `src/modules/forecasting/*` = pure logic, `modules/*` = UI/integration layer.
+
+## Agent Quick Checklist (ACTIONABLE)
+- Use `src/modules/forecasting/` for pure business logic changes and `modules/` for Streamlit UI/integration wrappers.
+- For forecasting calls use `modules/forecast_engine.py` helpers: `run_enhanced_forecast`, `run_auto_select_forecast`, `display_forecast_results`.
+- To add a new model: implement core logic under `src/modules/forecasting/`, expose via `modules/` with the same `df,date_col,target_col,model_config,base_config` pattern, and add tests under `tests/`.
+- For UI controls use `render_*_config()` patterns in `src/modules/visualization/ui_components.py`, returning a dict (no session state mutation).
+- Use constants from `src/modules/utils/config.py` to keep consistent defaults: `DEFAULT_HORIZON`, `PROPHET_DEFAULTS`, `PLOT_CONFIG`.
+- When adding features: update `tests/run_tests.sh` and add unit tests (pytest markers) to `tests/unit` or `tests/integration`.
+
+---
+
+## Quick Examples (copy-paste)
+- Call a model via forecast engine:
+```python
+from modules.forecast_engine import run_enhanced_forecast
+forecast_df, metrics, plots = run_enhanced_forecast(df, 'date', 'volume', 'Prophet', model_config, base_config)
+```
+- Render Prophet config from UI components:
+```python
+from src.modules.visualization.ui_components import render_prophet_config
+prophet_cfg = render_prophet_config()
+```
+
+## Troubleshooting & Important Patterns
+- Prophet requires a larger minimum historical dataset (~30 rows) and checks are strict; other models (ARIMA/SARIMA) may require seasonal_periods * 2 samples.
+- Logistic growth requires a `cap` column in the input DataFrame (see `ProphetForecaster._add_regressors` / `create_model`).
+- When adding regressors, ensure the regressor column exists in historical `df` and future values are generated using `last_value`, `mean`, `trend`, or `manual` methods.
+- Use `st.session_state.last_prophet_result` for diagnostics and reuse the stored `raw_forecast` DataFrame if needed.
+
+
+
 ## Project Overview
 This is a modular Streamlit-based contact center forecasting application with enterprise-grade time series analysis capabilities. The architecture follows a multi-page Streamlit app pattern with centralized state management and advanced Prophet/ARIMA/SARIMA forecasting models.
 

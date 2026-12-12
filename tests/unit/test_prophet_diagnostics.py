@@ -17,7 +17,7 @@ from src.modules.forecasting.prophet_diagnostics import (
     create_diagnostic_analyzer,
     create_diagnostic_plots
 )
-from modules.prophet_core import ProphetForecastResult
+from src.modules.forecasting.prophet_core import ProphetForecastResult
 
 class TestProphetDiagnosticConfig:
     """Test diagnostic configuration"""

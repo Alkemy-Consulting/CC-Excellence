@@ -861,10 +861,23 @@ def run_arima_forecast(df: pd.DataFrame, date_col: str, target_col: str,
         actual_values = actual_values[-min_len:]
         fitted_values = fitted_values[-min_len:]
         
+        # Calculate R² for ARIMA
+        ss_res = np.sum((actual_values - fitted_values) ** 2)
+        ss_tot = np.sum((actual_values - np.mean(actual_values)) ** 2)
+        r2 = 1 - (ss_res / ss_tot) if ss_tot > 0 else 0.0
+        
+        # Calculate MAPE with zero-division protection
+        mask = actual_values != 0
+        if np.any(mask):
+            mape = np.mean(np.abs((actual_values[mask] - fitted_values[mask]) / actual_values[mask])) * 100
+        else:
+            mape = 100.0
+        
         metrics = {
             'mae': mean_absolute_error(actual_values, fitted_values),
             'rmse': np.sqrt(mean_squared_error(actual_values, fitted_values)),
-            'mape': np.mean(np.abs((actual_values - fitted_values) / actual_values)) * 100,
+            'mape': mape,
+            'r2': r2,
             'aic': fitted_model.aic,
             'bic': fitted_model.bic
         }

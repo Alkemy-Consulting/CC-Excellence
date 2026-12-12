@@ -183,17 +183,109 @@ class ProphetForecaster:
         """
         split_point = int(len(prophet_df) * train_size)
         
-        # For forecasting, we want to use ALL available data for training
-        # The train/test split is only used for evaluation metrics
-        train_df = prophet_df  # Use ALL data for training the model
-        test_df = prophet_df[split_point:]  # Keep test split only for metrics evaluation
-        logger.info(f"Data split - Using all {len(train_df)} rows for training, {len(test_df)} rows for evaluation")
+        # FIXED: Proper train/test split for accurate metrics calculation
+        train_df = prophet_df[:split_point]  # Use only training portion
+        test_df = prophet_df[split_point:]   # Keep test split for evaluation
+        logger.info(f"Data split - Using {len(train_df)} rows for training, {len(test_df)} rows for evaluation")
         
         return train_df, test_df
 
+    def _add_regressors(self, model: Prophet, df: pd.DataFrame, external_regressors: Optional[Dict[str, Any]]) -> None:
+        """
+        Add external regressors to Prophet model.
+        
+        Args:
+            model: Prophet model instance
+            df: DataFrame with historical data (must include regressor columns)
+            external_regressors: Dict with 'selected_regressors' list and 'regressor_configs' dict
+        """
+        if not external_regressors or not external_regressors.get('selected_regressors'):
+            logger.debug("No external regressors to add")
+            return
+        
+        selected_regressors = external_regressors.get('selected_regressors', [])
+        regressor_configs = external_regressors.get('regressor_configs', {})
+        
+        for regressor in selected_regressors:
+            if regressor not in df.columns:
+                logger.warning(f"Regressor '{regressor}' not found in DataFrame columns. Skipping.")
+                continue
+            
+            # Get regressor-specific config (prior_scale, mode)
+            reg_config = regressor_configs.get(regressor, {})
+            prior_scale = reg_config.get('prior_scale', None)
+            mode = reg_config.get('mode', 'additive')
+            
+            try:
+                model.add_regressor(regressor, prior_scale=prior_scale, mode=mode)
+                logger.info(f"Added regressor '{regressor}' (mode={mode}, prior_scale={prior_scale})")
+            except Exception as e:
+                logger.error(f"Error adding regressor '{regressor}': {str(e)}")
+    
+    def _create_future_regressors(self, df: pd.DataFrame, future_df: pd.DataFrame, 
+                                  external_regressors: Optional[Dict[str, Any]]) -> pd.DataFrame:
+        """
+        Create future regressor values for forecast DataFrame.
+        
+        Args:
+            df: Historical DataFrame with regressor columns
+            future_df: Future DataFrame from model.make_future_dataframe
+            external_regressors: Dict with regressor configs and future methods
+            
+        Returns:
+            future_df with populated regressor columns
+        """
+        if not external_regressors or not external_regressors.get('selected_regressors'):
+            return future_df
+        
+        selected_regressors = external_regressors.get('selected_regressors', [])
+        regressor_configs = external_regressors.get('regressor_configs', {})
+        
+        for regressor in selected_regressors:
+            if regressor not in df.columns:
+                logger.warning(f"Regressor '{regressor}' not found in historical data. Skipping future values.")
+                continue
+            
+            reg_config = regressor_configs.get(regressor, {})
+            future_method = reg_config.get('future_method', 'last_value')
+            
+            try:
+                if future_method == 'last_value':
+                    future_df[regressor] = df[regressor].iloc[-1]
+                    logger.debug(f"Regressor '{regressor}': using last_value = {df[regressor].iloc[-1]:.4f}")
+                    
+                elif future_method == 'mean':
+                    future_df[regressor] = df[regressor].mean()
+                    logger.debug(f"Regressor '{regressor}': using mean = {df[regressor].mean():.4f}")
+                    
+                elif future_method == 'trend':
+                    n_points = max(10, int(0.3 * len(df)))
+                    df_tail = df[regressor].tail(n_points).values
+                    x_hist = np.arange(len(df_tail))
+                    z = np.polyfit(x_hist, df_tail, 1)
+                    trend_fn = np.poly1d(z)
+                    x_future = np.arange(len(df_tail), len(df_tail) + len(future_df))
+                    future_df[regressor] = trend_fn(x_future)
+                    logger.debug(f"Regressor '{regressor}': using linear trend extrapolation")
+                    
+                elif future_method == 'manual':
+                    manual_value = reg_config.get('future_value', df[regressor].mean())
+                    future_df[regressor] = manual_value
+                    logger.debug(f"Regressor '{regressor}': using manual value = {manual_value:.4f}")
+                    
+                else:
+                    logger.warning(f"Unknown future_method '{future_method}' for '{regressor}'. Using last_value.")
+                    future_df[regressor] = df[regressor].iloc[-1]
+                    
+            except Exception as e:
+                logger.error(f"Error creating future values for '{regressor}': {str(e)}. Using last_value as fallback.")
+                future_df[regressor] = df[regressor].iloc[-1]
+        
+        return future_df
+
     def create_model(self, model_config: dict, confidence_interval: float = 0.95) -> Prophet:
         """
-        Create and configure Prophet model
+        Create and configure Prophet model with ALL user parameters
         """
         # Convert confidence interval to Prophet's interval_width format
         if confidence_interval > 1.0:
@@ -205,23 +297,48 @@ class ProphetForecaster:
         interval_width = max(0.1, min(0.99, interval_width))
         logger.info(f"Using confidence interval: {confidence_interval} -> interval_width: {interval_width}")
         
-        # Use cached model parameters for better performance
-        cached_params = self._get_cached_model_params(
-            seasonality_mode=model_config.get('seasonality_mode', 'additive'),
-            changepoint_prior_scale=model_config.get('changepoint_prior_scale', 0.05),
-            seasonality_prior_scale=model_config.get('seasonality_prior_scale', 10.0),
-            interval_width=interval_width,
-            yearly_seasonality=str(model_config.get('yearly_seasonality', 'auto')),
-            weekly_seasonality=str(model_config.get('weekly_seasonality', 'auto')),
-            daily_seasonality=str(model_config.get('daily_seasonality', 'auto'))
-        )
+        # Convert seasonality parameters properly
+        def convert_seasonality(value):
+            if isinstance(value, bool):
+                return value
+            elif isinstance(value, str):
+                if value.lower() in ['true', '1', 'yes', 'on']:
+                    return True
+                elif value.lower() in ['false', '0', 'no', 'off']:
+                    return False
+                elif value.lower() == 'auto':
+                    return 'auto'
+                else:
+                    return 'auto'  # Default fallback
+            else:
+                return 'auto'  # Default fallback
+        
+        # Build Prophet parameters from user configuration
+        prophet_params = {
+            'yearly_seasonality': convert_seasonality(model_config.get('yearly_seasonality', 'auto')),
+            'weekly_seasonality': convert_seasonality(model_config.get('weekly_seasonality', 'auto')),
+            'daily_seasonality': convert_seasonality(model_config.get('daily_seasonality', 'auto')),
+            'seasonality_mode': model_config.get('seasonality_mode', 'additive'),
+            'changepoint_prior_scale': model_config.get('changepoint_prior_scale', 0.05),
+            'seasonality_prior_scale': model_config.get('seasonality_prior_scale', 10.0),
+            'holidays_prior_scale': model_config.get('holidays_prior_scale', 10.0),
+            'n_changepoints': model_config.get('n_changepoints', 25),
+            'changepoint_range': model_config.get('changepoint_range', 0.8),
+            'interval_width': interval_width
+        }
+        
+        # Add growth model if specified
+        if model_config.get('growth') == 'logistic':
+            prophet_params['growth'] = 'logistic'
+        else:
+            prophet_params['growth'] = 'linear'
         
         # Initialize Prophet model
         logger.info("Initializing Prophet model with parameters:")
-        for key, value in cached_params.items():
+        for key, value in prophet_params.items():
             logger.info(f"  - {key}: {value}")
         
-        model = Prophet(**cached_params)
+        model = Prophet(**prophet_params)
         
         # Add holidays if specified
         if model_config.get('add_holidays', False):
@@ -253,18 +370,27 @@ class ProphetForecaster:
                 logger.warning(f"Country code '{country_code}' not supported, using US holidays as fallback")
                 country_holidays = holidays.US()
             
-            # Create holiday DataFrame (simplified implementation)
-            holiday_df = pd.DataFrame({
-                'holiday': list(country_holidays.keys()),
-                'ds': pd.to_datetime(list(country_holidays.keys())),
-            })
-            
-            if not holiday_df.empty:
-                # Use add_country_holidays for supported countries
-                supported_countries = ['US', 'CA', 'UK', 'GB']
-                if country_code in supported_countries:
-                    model.add_country_holidays(country_name=country_code)
-                    logger.info(f"Added {country_code} holidays to model")
+            # Use add_country_holidays for supported countries
+            supported_countries = ['US', 'CA', 'UK', 'GB']
+            if country_code in supported_countries:
+                model.add_country_holidays(country_name=country_code)
+                logger.info(f"Added {country_code} holidays to model")
+            else:
+                # Create custom holiday DataFrame for unsupported countries
+                # FIX: keys are dates, values are holiday names - swap them correctly
+                holiday_dates = pd.to_datetime(list(country_holidays.keys()))
+                holiday_names = list(country_holidays.values())
+                holiday_df = pd.DataFrame({
+                    'ds': holiday_dates,
+                    'holiday': holiday_names,
+                })
+                # Drop any duplicates and ensure data types
+                holiday_df = holiday_df.drop_duplicates(subset=['ds']).reset_index(drop=True)
+                if not holiday_df.empty:
+                    model.holidays = holiday_df
+                    logger.info(f"Added {len(holiday_df)} custom holidays for {country_code}")
+                else:
+                    logger.warning(f"No holidays found for {country_code}")
                 
         except ImportError:
             logger.error("holidays package not available. Install with: pip install holidays")
@@ -311,6 +437,222 @@ class ProphetForecaster:
         except Exception as e:
             logger.error(f"Error calculating metrics: {str(e)}")
             return {'mape': 0.0, 'mae': 0.0, 'rmse': 0.0, 'r2': 0.0}
+
+    def calculate_metrics_from_dataframes(self, forecast: pd.DataFrame, test_df: pd.DataFrame) -> Dict[str, float]:
+        """
+        Calculate forecast metrics on test set with improved matching
+        """
+        if test_df.empty:
+            logger.info("No test data available for metrics calculation")
+            return {'mape': 0.0, 'mae': 0.0, 'rmse': 0.0, 'r2': 0.0}
+        
+        logger.info(f"Calculating metrics on test set - Test dates: {len(test_df)}, Forecast dates: {len(forecast)}")
+        
+        try:
+            # Normalize datetime formats for both test_df and forecast to ensure proper matching
+            test_df_copy = test_df.copy()
+            forecast_copy = forecast.copy()
+            
+            # Ensure both have proper datetime format (remove time component for date-based matching)
+            test_df_copy['ds'] = pd.to_datetime(test_df_copy['ds']).dt.normalize()
+            forecast_copy['ds'] = pd.to_datetime(forecast_copy['ds']).dt.normalize()
+            
+            # Merge forecast and test data on date column for proper alignment
+            test_with_forecast = test_df_copy.merge(
+                forecast_copy[['ds', 'yhat']], 
+                on='ds', 
+                how='inner'
+            )
+            
+            if test_with_forecast.empty:
+                logger.warning(f"No matching dates between test data and forecast")
+                return {'mape': 0.0, 'mae': 0.0, 'rmse': 0.0, 'r2': 0.0}
+            
+            actual_values = test_with_forecast['y'].values
+            predicted_values = test_with_forecast['yhat'].values
+            
+            # Calculate metrics with the properly aligned data
+            metrics = self.calculate_metrics(actual_values, predicted_values)
+            logger.info(f"Calculated metrics: MAPE={metrics['mape']:.2f}%, MAE={metrics['mae']:.2f}, RMSE={metrics['rmse']:.2f}, R²={metrics['r2']:.3f}")
+            
+            return metrics
+            
+        except Exception as e:
+            logger.error(f"Error in metrics calculation: {str(e)}")
+            return {'mape': 0.0, 'mae': 0.0, 'rmse': 0.0, 'r2': 0.0}
+
+    def run_forecast_core(self, df: pd.DataFrame, date_col: str, target_col: str, 
+                         model_config: dict, forecast_config: dict,
+                         external_regressors: Optional[Dict[str, Any]] = None) -> ProphetForecastResult:
+        """
+        Run Prophet forecast using parameters from Forecast Settings section.
+        
+        Args:
+            df: Historical DataFrame
+            date_col: Name of date column
+            target_col: Name of target column
+            model_config: Prophet model parameters (changepoint, seasonality, etc.)
+            forecast_config: Forecast settings (horizon, confidence, cv options, etc.)
+            external_regressors: Optional dict with 'selected_regressors' and 'regressor_configs'
+        """
+        try:
+            logger.info(f"Starting Prophet forecast - Data shape: {df.shape}, Date col: {date_col}, Target col: {target_col}")
+            logger.info(f"Model config: {model_config}")
+            logger.info(f"Forecast config: {forecast_config}")
+            if external_regressors:
+                logger.info(f"External regressors: {external_regressors.get('selected_regressors', [])}")
+            
+            # Step 1: Comprehensive input validation
+            is_valid, error_msg = self.validate_inputs(df, date_col, target_col, model_config)
+            if not is_valid:
+                return ProphetForecastResult(
+                    success=False,
+                    error=error_msg,
+                    model=None,
+                    raw_forecast=pd.DataFrame(),
+                    metrics={}
+                )
+            
+            # Step 2: Prepare data with quality checks
+            prophet_df = self.prepare_data(df, date_col, target_col)
+            
+            # Add regressor columns to prophet_df if provided
+            if external_regressors and external_regressors.get('selected_regressors'):
+                for regressor in external_regressors.get('selected_regressors', []):
+                    if regressor in df.columns:
+                        prophet_df[regressor] = df[regressor].values[:len(prophet_df)]
+            
+            # --- PHASE 1: VALIDATION (Metrics Calculation) ---
+            # Scientific Approach: Train on subset, test on OOS data to get honest metrics
+            logger.info("Phase 1: Validation Model (Metrics Calculation)")
+            train_size = forecast_config.get('train_size', 0.8)
+            train_df, test_df = self.split_data(prophet_df, train_size)
+            
+            # 1.1 Configure Validation Model
+            confidence_level = forecast_config.get('confidence_level', 0.95)
+            model_val = self.create_model(model_config, confidence_level)
+            if external_regressors:
+                self._add_regressors(model_val, prophet_df, external_regressors)
+            
+            # 1.2 Train on Training Set (e.g. 80%)
+            logger.info(f"Training validation model on {len(train_df)} rows")
+            model_val.fit(train_df)
+            
+            # 1.3 Predict on Test Set (e.g. 20%)
+            # Create future df covering only the test period for efficiency
+            future_val = pd.DataFrame({'ds': test_df['ds']})
+            if external_regressors:
+                # For validation, use ACTUAL regressor values (since we are in the past)
+                for reg in external_regressors.get('selected_regressors', []):
+                    if reg in test_df.columns:
+                        future_val[reg] = test_df[reg].values
+            
+            forecast_val = model_val.predict(future_val)
+            
+            # 1.4 Calculate Metrics (OOS)
+            # Use direct calculation since we have guaranteed alignment
+            metrics = self.calculate_metrics(test_df['y'].values, forecast_val['yhat'].values)
+            logger.info(f"Validation Metrics: {metrics}")
+            
+            # --- PHASE 2: PRODUCTION (Final Forecast) ---
+            # Scientific Approach: Train on 100% data to give best future prediction
+            logger.info("Phase 2: Production Model (Full Training)")
+            
+            # 2.1 Configure Production Model
+            model_prod = self.create_model(model_config, confidence_level)
+            if external_regressors:
+                self._add_regressors(model_prod, prophet_df, external_regressors)
+            
+            # 2.2 Train on Full Dataset (100%)
+            logger.info(f"Training production model on {len(prophet_df)} rows")
+            model_prod.fit(prophet_df)
+            
+            # Step 6: Apply cross-validation if enabled in Forecast Settings
+            # We check for explicit enable OR if a robust strategy is selected
+            is_cv_strategy = forecast_config.get('backtest_strategy') in ['Rolling Window', 'Expanding Window', 'Walk-Forward']
+            if forecast_config.get('enable_cross_validation', False) or is_cv_strategy:
+                logger.info("Cross-validation enabled. Starting robust validation procedure...")
+                try:
+                    from prophet.diagnostics import cross_validation
+                    
+                    # 1. Extract and Format Parameters
+                    # Prophet expects strings like '730 days'
+                    cv_horizon_days = forecast_config.get('cv_horizon', 30)
+                    cv_initial_days = forecast_config.get('cv_initial', 365)
+                    cv_period_days = forecast_config.get('cv_period', 180)
+                    
+                    # Safety check: Ensure we have enough data for initial training
+                    total_days = (df[date_col].max() - df[date_col].min()).days
+                    if total_days < cv_initial_days:
+                        logger.warning(f"Insufficient data for CV initial period ({total_days} < {cv_initial_days}). Skipping CV.")
+                        # Fallback to standard metrics is automatic since we don't overwrite 'metrics' variable yet
+                    else:
+                        param_initial = f"{cv_initial_days} days"
+                        param_period = f"{cv_period_days} days"
+                        param_horizon = f"{cv_horizon_days} days"
+                        
+                        logger.info(f"CV Parameters: initial={param_initial}, period={param_period}, horizon={param_horizon}")
+                        
+                        # 2. Run Cross-Validation
+                        # We use model_prod which has the full history attached
+                        df_cv = cross_validation(
+                            model_prod, 
+                            initial=param_initial, 
+                            period=param_period, 
+                            horizon=param_horizon,
+                            parallel=None 
+                        )
+                        
+                        # 3. Calculate Global Metrics from CV results
+                        cv_metrics = self.calculate_metrics(df_cv['y'].values, df_cv['yhat'].values)
+                        logger.info(f"CV Metrics calculated: {cv_metrics}")
+                        
+                        # OVERWRITE Phase 1 metrics with robust CV metrics
+                        metrics = cv_metrics
+                        
+                except Exception as e:
+                    logger.error(f"Cross-validation failed: {str(e)}")
+                    logger.warning("Falling back to standard validation metrics (Phase 1)")
+
+            # 2.3 Generate Future Forecast
+            forecast_horizon = forecast_config.get('horizon', forecast_config.get('forecast_periods', 30))
+            if forecast_horizon <= 0:
+                logger.warning(f"Invalid forecast horizon: {forecast_horizon}, defaulting to 30")
+                forecast_horizon = 30
+                
+            future_prod = model_prod.make_future_dataframe(periods=forecast_horizon)
+            
+            # Handle future regressors (estimated or manual)
+            if external_regressors:
+                future_prod = self._create_future_regressors(df, future_prod, external_regressors)
+            
+            # Handle logistic growth cap
+            if model_config.get('growth') == 'logistic' and 'cap' in df.columns:
+                future_prod['cap'] = df['cap'].iloc[-1]  # Use last cap value
+            
+            logger.info(f"Generating final forecast for {forecast_horizon} periods...")
+            forecast_prod = model_prod.predict(future_prod)
+            logger.info(f"Forecast generated successfully - Shape: {forecast_prod.shape}")
+            
+            # Step 9: Return success result
+            return ProphetForecastResult(
+                success=True,
+                error=None,
+                model=model_prod,      # Model trained on ALL data
+                raw_forecast=forecast_prod, # Forecast based on ALL data
+                metrics=metrics        # Metrics based on OOS validation
+            )
+            
+        except Exception as e:
+            error_msg = f"Error in Prophet forecasting: {str(e)}"
+            logger.error(error_msg)
+            return ProphetForecastResult(
+                success=False,
+                error=error_msg,
+                model=None,
+                raw_forecast=None,
+                metrics={}
+            )
     
     def calculate_metrics_from_dataframes(self, forecast: pd.DataFrame, test_df: pd.DataFrame) -> Dict[str, float]:
         """
@@ -333,70 +675,6 @@ class ProphetForecaster:
         
         # Provide fallback metrics if calculation fails
         return {'mape': 0.0, 'mae': 0.0, 'rmse': 0.0, 'r2': 0.0}
-
-    def run_forecast_core(self, df: pd.DataFrame, date_col: str, target_col: str, 
-                         model_config: dict, base_config: dict) -> ProphetForecastResult:
-        """
-        Run Prophet forecast - pure business logic without UI dependencies
-        Returns: ProphetForecastResult object
-        """
-        try:
-            logger.info(f"Starting Prophet forecast - Data shape: {df.shape}, Date col: {date_col}, Target col: {target_col}")
-            
-            # Step 1: Validate inputs
-            is_valid, error_msg = self.validate_inputs(df, date_col, target_col)
-            if not is_valid:
-                return ProphetForecastResult(
-                    forecast_df=pd.DataFrame(), metrics={}, model=None, 
-                    raw_forecast=pd.DataFrame(), success=False, error=error_msg
-                )
-            
-            # Step 2: Prepare data
-            prophet_df = self.prepare_data(df, date_col, target_col)
-            
-            # Step 3: Split data
-            train_size = base_config.get('train_size', 0.8)
-            train_df, test_df = self.split_data(prophet_df, train_size)
-            
-            # Step 4: Create and fit model
-            confidence_interval = base_config.get('confidence_interval', 0.95)
-            model = self.create_model(model_config, confidence_interval)
-            
-            logger.info("Fitting Prophet model...")
-            model.fit(train_df)
-            logger.info("Prophet model fitted successfully")
-            
-            # Step 5: Generate forecast
-            forecast_periods = base_config.get('forecast_periods', 30)
-            logger.info(f"Creating forecast for {forecast_periods} periods")
-            future = model.make_future_dataframe(periods=forecast_periods)
-            
-            logger.info("Generating Prophet forecast...")
-            forecast = model.predict(future)
-            logger.info(f"Forecast generated successfully - Shape: {forecast.shape}")
-            
-            # Step 6: Calculate metrics
-            metrics = self.calculate_metrics_from_dataframes(forecast, test_df)
-            
-            # Step 7: Return success result
-            return ProphetForecastResult(
-                success=True,
-                error=None,
-                model=model,
-                raw_forecast=forecast,
-                metrics=metrics
-            )
-            
-        except Exception as e:
-            error_msg = f"Error in Prophet forecasting: {str(e)}"
-            logger.error(error_msg)
-            return ProphetForecastResult(
-                success=False,
-                error=error_msg,
-                model=None,
-                raw_forecast=None,
-                metrics={}
-            )
 
 # Factory function for easy instantiation
 def create_prophet_forecaster() -> ProphetForecaster:

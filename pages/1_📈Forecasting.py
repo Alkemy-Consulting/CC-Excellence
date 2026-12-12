@@ -459,132 +459,132 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                 df_seasonal = df_seasonal.sort_values(date_col)
                 
                 # Create seasonality plots based on data frequency and length
-                seasonal_cols = st.columns(2)
+                # Layout changed to vertical stacking for better visibility
                 
-                with seasonal_cols[0]:
-                    # Monthly seasonality (if we have enough data)
-                    if len(df_seasonal) >= 24:  # At least 2 years
-                        try:
-                            df_seasonal['month'] = df_seasonal[date_col].dt.month
-                            monthly_stats = df_seasonal.groupby('month')[target_col].agg(['mean', 'std']).reset_index()
-                            
-                            fig_monthly = go.Figure()
-                            fig_monthly.add_trace(go.Scatter(
-                                x=monthly_stats['month'],
-                                y=monthly_stats['mean'],
-                                mode='lines+markers',
-                                name='Monthly Average',
-                                line=dict(color='blue', width=3),
-                                marker=dict(size=8)
-                            ))
-                            
-                            # Add confidence bands
-                            fig_monthly.add_trace(go.Scatter(
-                                x=monthly_stats['month'],
-                                y=monthly_stats['mean'] + monthly_stats['std'],
-                                mode='lines',
-                                name='+1 Std',
-                                line=dict(color='rgba(0,100,80,0)', width=0),
-                                showlegend=False
-                            ))
-                            
-                            fig_monthly.add_trace(go.Scatter(
-                                x=monthly_stats['month'],
-                                y=monthly_stats['mean'] - monthly_stats['std'],
-                                mode='lines',
-                                name='Monthly Range',
-                                line=dict(color='rgba(0,100,80,0)', width=0),
-                                fill='tonexty',
-                                fillcolor='rgba(0,100,80,0.2)',
-                                showlegend=True
-                            ))
-                            
-                            fig_monthly.update_layout(
-                                title='Monthly Seasonality Profile',
-                                xaxis_title='Month',
-                                yaxis_title='Average Value',
-                                height=350,
-                                legend=dict(
-                                    orientation="h",
-                                    yanchor="bottom",
-                                    y=1.02,
-                                    xanchor="center",
-                                    x=0.5
-                                ),
-                                xaxis=dict(
-                                    tickmode='array',
-                                    tickvals=list(range(1, 13)),
-                                    ticktext=['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-                                             'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-                                )
+                # Monthly seasonality (if we have enough data)
+                if len(df_seasonal) >= 24:  # At least 2 years
+                    try:
+                        df_seasonal['month'] = df_seasonal[date_col].dt.month
+                        monthly_stats = df_seasonal.groupby('month')[target_col].agg(['mean', 'std']).reset_index()
+                        
+                        fig_monthly = go.Figure()
+                        fig_monthly.add_trace(go.Scatter(
+                            x=monthly_stats['month'],
+                            y=monthly_stats['mean'],
+                            mode='lines+markers',
+                            name='Monthly Average',
+                            line=dict(color='blue', width=3),
+                            marker=dict(size=8)
+                        ))
+                        
+                        # Add confidence bands
+                        fig_monthly.add_trace(go.Scatter(
+                            x=monthly_stats['month'],
+                            y=monthly_stats['mean'] + monthly_stats['std'],
+                            mode='lines',
+                            name='+1 Std',
+                            line=dict(color='rgba(0,100,80,0)', width=0),
+                            showlegend=False
+                        ))
+                        
+                        fig_monthly.add_trace(go.Scatter(
+                            x=monthly_stats['month'],
+                            y=monthly_stats['mean'] - monthly_stats['std'],
+                            mode='lines',
+                            name='Monthly Range',
+                            line=dict(color='rgba(0,100,80,0)', width=0),
+                            fill='tonexty',
+                            fillcolor='rgba(0,100,80,0.2)',
+                            showlegend=True
+                        ))
+                        
+                        fig_monthly.update_layout(
+                            title='Monthly Seasonality Profile',
+                            xaxis_title='Month',
+                            yaxis_title='Average Value',
+                            height=400,  # Increased height slightly
+                            legend=dict(
+                                orientation="h",
+                                yanchor="bottom",
+                                y=1.02,
+                                xanchor="center",
+                                x=0.5
+                            ),
+                            xaxis=dict(
+                                tickmode='array',
+                                tickvals=list(range(1, 13)),
+                                ticktext=['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                                         'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
                             )
-                            st.plotly_chart(fig_monthly, use_container_width=True)
-                        except Exception as e:
-                            st.info("📊 Monthly seasonality analysis not available")
-                    else:
-                        st.info("📊 Need at least 24 data points for monthly analysis")
+                        )
+                        st.plotly_chart(fig_monthly, use_container_width=True)
+                    except Exception as e:
+                        st.info("📊 Monthly seasonality analysis not available")
+                else:
+                    st.info("📊 Need at least 24 data points for monthly analysis")
                 
-                with seasonal_cols[1]:
-                    # Weekly seasonality
-                    if len(df_seasonal) >= 14:  # At least 2 weeks
-                        try:
-                            df_seasonal['dayofweek'] = df_seasonal[date_col].dt.dayofweek
-                            weekly_stats = df_seasonal.groupby('dayofweek')[target_col].agg(['mean', 'std']).reset_index()
-                            
-                            fig_weekly = go.Figure()
-                            fig_weekly.add_trace(go.Scatter(
-                                x=weekly_stats['dayofweek'],
-                                y=weekly_stats['mean'],
-                                mode='lines+markers',
-                                name='Weekly Average',
-                                line=dict(color='blue', width=3),
-                                marker=dict(size=8)
-                            ))
-                            
-                            # Add confidence bands
-                            fig_weekly.add_trace(go.Scatter(
-                                x=weekly_stats['dayofweek'],
-                                y=weekly_stats['mean'] + weekly_stats['std'],
-                                mode='lines',
-                                name='+1 Std',
-                                line=dict(color='rgba(0,100,80,0)', width=0),
-                                showlegend=False
-                            ))
-                            
-                            fig_weekly.add_trace(go.Scatter(
-                                x=weekly_stats['dayofweek'],
-                                y=weekly_stats['mean'] - weekly_stats['std'],
-                                mode='lines',
-                                name='Weekly Range',
-                                line=dict(color='rgba(0,100,80,0)', width=0),
-                                fill='tonexty',
-                                fillcolor='rgba(0,100,80,0.2)',
-                                showlegend=True
-                            ))
-                            
-                            fig_weekly.update_layout(
-                                title='Weekly Seasonality Profile',
-                                xaxis_title='Day of Week',
-                                yaxis_title='Average Value',
-                                height=350,
-                                legend=dict(
-                                    orientation="h",
-                                    yanchor="bottom",
-                                    y=1.02,
-                                    xanchor="center",
-                                    x=0.5
-                                ),
-                                xaxis=dict(
-                                    tickmode='array',
-                                    tickvals=list(range(7)),
-                                    ticktext=['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-                                )
+                st.markdown("---")
+                
+                # Weekly seasonality
+                if len(df_seasonal) >= 14:  # At least 2 weeks
+                    try:
+                        df_seasonal['dayofweek'] = df_seasonal[date_col].dt.dayofweek
+                        weekly_stats = df_seasonal.groupby('dayofweek')[target_col].agg(['mean', 'std']).reset_index()
+                        
+                        fig_weekly = go.Figure()
+                        fig_weekly.add_trace(go.Scatter(
+                            x=weekly_stats['dayofweek'],
+                            y=weekly_stats['mean'],
+                            mode='lines+markers',
+                            name='Weekly Average',
+                            line=dict(color='blue', width=3),
+                            marker=dict(size=8)
+                        ))
+                        
+                        # Add confidence bands
+                        fig_weekly.add_trace(go.Scatter(
+                            x=weekly_stats['dayofweek'],
+                            y=weekly_stats['mean'] + weekly_stats['std'],
+                            mode='lines',
+                            name='+1 Std',
+                            line=dict(color='rgba(0,100,80,0)', width=0),
+                            showlegend=False
+                        ))
+                        
+                        fig_weekly.add_trace(go.Scatter(
+                            x=weekly_stats['dayofweek'],
+                            y=weekly_stats['mean'] - weekly_stats['std'],
+                            mode='lines',
+                            name='Weekly Range',
+                            line=dict(color='rgba(0,100,80,0)', width=0),
+                            fill='tonexty',
+                            fillcolor='rgba(0,100,80,0.2)',
+                            showlegend=True
+                        ))
+                        
+                        fig_weekly.update_layout(
+                            title='Weekly Seasonality Profile',
+                            xaxis_title='Day of Week',
+                            yaxis_title='Average Value',
+                            height=400,  # Increased height slightly
+                            legend=dict(
+                                orientation="h",
+                                yanchor="bottom",
+                                y=1.02,
+                                xanchor="center",
+                                x=0.5
+                            ),
+                            xaxis=dict(
+                                tickmode='array',
+                                tickvals=list(range(7)),
+                                ticktext=['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
                             )
-                            st.plotly_chart(fig_weekly, use_container_width=True)
-                        except Exception as e:
-                            st.info("📊 Weekly seasonality analysis not available")
-                    else:
-                        st.info("📊 Need at least 14 data points for weekly analysis")
+                        )
+                        st.plotly_chart(fig_weekly, use_container_width=True)
+                    except Exception as e:
+                        st.info("📊 Weekly seasonality analysis not available")
+                else:
+                    st.info("📊 Need at least 14 data points for weekly analysis")
                 
                 # Hourly seasonality (if applicable)
                 if len(df_seasonal) >= 48:  # At least 2 days of hourly data
@@ -1725,7 +1725,14 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                     yaxis_title="Volume",
                     height=450,
                     hovermode='x unified',
-                    template='plotly_white'
+                    template='plotly_white',
+                    legend=dict(
+                        orientation="h",
+                        yanchor="bottom",
+                        y=1.02,
+                        xanchor="center",
+                        x=0.5
+                    )
                 )
                 
                 st.plotly_chart(fig_monthly, use_container_width=True)
@@ -1784,7 +1791,14 @@ elif st.session_state.data_loaded and not st.session_state.get('forecast_results
                     yaxis_title="Volume",
                     height=450,
                     hovermode='x unified',
-                    template='plotly_white'
+                    template='plotly_white',
+                    legend=dict(
+                        orientation="h",
+                        yanchor="bottom",
+                        y=1.02,
+                        xanchor="center",
+                        x=0.5
+                    )
                 )
                 
                 st.plotly_chart(fig_weekly, use_container_width=True)

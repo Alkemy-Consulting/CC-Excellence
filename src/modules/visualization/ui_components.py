@@ -40,6 +40,15 @@ except ImportError:
                     index=0,
                     help="Country for holiday calendar"
                 )
+                
+                config['holidays_prior_scale'] = st.slider(
+                    "Holidays Impact Strength",
+                    min_value=0.01,
+                    max_value=50.0,
+                    value=10.0,
+                    step=0.01,
+                    help="Controls the strength of holiday effects. Higher values = stronger impact."
+                )
             
             # Core parameters
             st.subheader("🔧 Core Parameters")
@@ -52,6 +61,24 @@ except ImportError:
                 step=0.001,
                 format="%.3f",
                 help="Controls trend flexibility. Higher values = more flexible trend"
+            )
+            
+            config['n_changepoints'] = st.slider(
+                "Number of Changepoints",
+                min_value=1,
+                max_value=50,
+                value=25,
+                step=1,
+                help="Number of potential changepoints to include. Default is 25."
+            )
+            
+            config['changepoint_range'] = st.slider(
+                "Changepoint Range",
+                min_value=0.5,
+                max_value=1.0,
+                value=0.8,
+                step=0.05,
+                help="Proportion of history in which trend changes are allowed. Default is 0.8 (80%)."
             )
             
             config['seasonality_prior_scale'] = st.slider(
@@ -956,15 +983,15 @@ def render_forecast_config_section() -> Dict[str, Any]:
                 index=0,
                 help="Width of confidence intervals"
             )
-    
-    # Backtesting configuration
-    with st.expander("📈 Backtesting & Validation", expanded=False):
+        
+    with st.expander("⚙️ Backtesting Parameters", expanded=False):
+        # Backtesting configuration
         config['enable_backtesting'] = st.checkbox(
             "Enable Backtesting",
             value=True,
-            help="Test model performance on historical data"
+            help="Perform backtesting to evaluate model performance"
         )
-        
+
         if config['enable_backtesting']:
             # Backtesting strategy
             config['backtest_strategy'] = st.selectbox(
@@ -984,21 +1011,15 @@ def render_forecast_config_section() -> Dict[str, Any]:
                 help="Proportion of data to use for training (rest for testing)"
             )
             
-            # Cross-validation settings
             config['enable_cross_validation'] = st.checkbox(
                 "Enable Cross-Validation",
-                value=True,
-                help="Use cross-validation for more robust evaluation"
+                value=False,
+                help="Perform cross-validation to evaluate model robustness"
             )
-            
+
             if config['enable_cross_validation']:
-                config['cv_folds'] = st.number_input(
-                    "Cross-Validation Folds",
-                    min_value=3,
-                    max_value=10,
-                    value=5,
-                    help="Number of folds for cross-validation"
-                )
+                # Removed cv_folds as it is not used by Prophet CV
+                # config['cv_folds'] = st.number_input(...)
                 
                 config['cv_horizon'] = st.number_input(
                     "CV Forecast Horizon",

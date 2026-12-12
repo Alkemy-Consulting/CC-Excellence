@@ -19,6 +19,50 @@ from .arima_enhanced import run_arima_forecast
 from src.modules.forecasting.sarima_enhanced import run_sarima_forecast  
 from .holtwinters_module import run_holtwinters_forecast
 
+def normalize_metrics(metrics: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Normalize metrics from different models to standard format.
+    All models should return: {mape, mae, rmse, r2}
+    """
+    if not metrics or not isinstance(metrics, dict):
+        return {'mape': 0.0, 'mae': 0.0, 'rmse': 0.0, 'r2': 0.0}
+    
+    normalized = {}
+    
+    # Extract MAPE - handle various naming conventions
+    for key in ['mape', 'train_mape', 'MAPE']:
+        if key in metrics:
+            normalized['mape'] = float(metrics[key]) if isinstance(metrics[key], (int, float)) else 0.0
+            break
+    if 'mape' not in normalized:
+        normalized['mape'] = 0.0
+    
+    # Extract MAE
+    for key in ['mae', 'train_mae', 'MAE']:
+        if key in metrics:
+            normalized['mae'] = float(metrics[key]) if isinstance(metrics[key], (int, float)) else 0.0
+            break
+    if 'mae' not in normalized:
+        normalized['mae'] = 0.0
+    
+    # Extract RMSE
+    for key in ['rmse', 'train_rmse', 'RMSE']:
+        if key in metrics:
+            normalized['rmse'] = float(metrics[key]) if isinstance(metrics[key], (int, float)) else 0.0
+            break
+    if 'rmse' not in normalized:
+        normalized['rmse'] = 0.0
+    
+    # Extract R²
+    for key in ['r2', 'train_r2', 'R2']:
+        if key in metrics:
+            normalized['r2'] = float(metrics[key]) if isinstance(metrics[key], (int, float)) else 0.0
+            break
+    if 'r2' not in normalized:
+        normalized['r2'] = 0.0
+    
+    return normalized
+
 def run_enhanced_forecast(df: pd.DataFrame, date_col: str, target_col: str,
                          model_name: str, model_config: Dict[str, Any], 
                          base_config: Dict[str, Any]) -> Tuple[pd.DataFrame, Dict[str, Any], Dict[str, Any]]:
@@ -29,6 +73,12 @@ def run_enhanced_forecast(df: pd.DataFrame, date_col: str, target_col: str,
         print(f"DEBUG: Running {model_name} with model_config: {model_config}")
         print(f"DEBUG: Base config: {base_config}")
         print(f"DEBUG: Data validation - shape: {df.shape}, date_col: {date_col}, target_col: {target_col}")
+        
+        # Structured logging for audit
+        logger.info(f"Starting forecast execution - Model: {model_name}")
+        logger.info(f"Input Data: {len(df)} rows, Date: {date_col}, Target: {target_col}")
+        logger.info(f"Model Configuration: {model_config}")
+        logger.info(f"Base Configuration: {base_config}")
         
         # Basic data validation
         if df.empty:
@@ -48,19 +98,31 @@ def run_enhanced_forecast(df: pd.DataFrame, date_col: str, target_col: str,
         
         if model_name == "Prophet":
             # Convert base_config to forecast_config format for Prophet
+            # NOTE: Do NOT force enable_cross_validation to False - respect UI settings from base_config
             forecast_config = {
                 'horizon': base_config.get('forecast_periods', 30),
                 'confidence_level': base_config.get('confidence_interval', 0.95),
                 'train_size': base_config.get('train_size', 0.8),
-                'enable_cross_validation': False
+                'enable_cross_validation': base_config.get('enable_cross_validation', False),
+                'cv_folds': base_config.get('cv_folds', 5),
+                'cv_horizon': base_config.get('cv_horizon', 14),
+                'cv_initial': base_config.get('cv_initial', 90),
+                'cv_period': base_config.get('cv_period', 7),
+                'backtest_strategy': base_config.get('backtest_strategy', None)
             }
-            return run_prophet_forecast(df, date_col, target_col, model_config, forecast_config)
+            # Extract external_regressors if present in base_config
+            external_regressors = base_config.get('external_regressors', None)
+            forecast_df, metrics, plots = run_prophet_forecast(df, date_col, target_col, model_config, forecast_config, external_regressors)
+            return forecast_df, normalize_metrics(metrics), plots
         elif model_name == "ARIMA":
-            return run_arima_forecast(df, date_col, target_col, model_config, base_config)
+            forecast_df, metrics, plots = run_arima_forecast(df, date_col, target_col, model_config, base_config)
+            return forecast_df, normalize_metrics(metrics), plots
         elif model_name == "SARIMA":
-            return run_sarima_forecast(df, date_col, target_col, model_config, base_config)
+            forecast_df, metrics, plots = run_sarima_forecast(df, date_col, target_col, model_config, base_config)
+            return forecast_df, normalize_metrics(metrics), plots
         elif model_name == "Holt-Winters":
-            return run_holtwinters_forecast(df, date_col, target_col, model_config, base_config)
+            forecast_df, metrics, plots = run_holtwinters_forecast(df, date_col, target_col, model_config, base_config)
+            return forecast_df, normalize_metrics(metrics), plots
         else:
             st.error(f"Unknown model: {model_name}")
             return pd.DataFrame(), {}, {}
@@ -279,8 +341,56 @@ def display_forecast_results(model_name: str, forecast_df: pd.DataFrame, metrics
         with col4:
             st.metric("R²", f"{metrics.get('r2', 0):.2f}")
         
+        # Determine max date for default 6M range
+        max_date = None
+        try:
+            if 'ds' in forecast_df.columns:
+                max_date = pd.to_datetime(forecast_df['ds']).max()
+            elif 'date' in forecast_df.columns:
+                max_date = pd.to_datetime(forecast_df['date']).max()
+            else:
+                # Check for any datetime column
+                for col in forecast_df.columns:
+                    if pd.api.types.is_datetime64_any_dtype(forecast_df[col]):
+                        max_date = forecast_df[col].max()
+                        break
+                if max_date is None and isinstance(forecast_df.index, pd.DatetimeIndex):
+                    max_date = forecast_df.index.max()
+        except Exception:
+            pass
+
+        # Define range selector update function
+        def update_fig_layout(fig):
+            xaxis_args = dict(
+                rangeselector=dict(
+                    buttons=list([
+                        dict(count=1, label="1M", step="month", stepmode="backward"),
+                        dict(count=3, label="3M", step="month", stepmode="backward"),
+                        dict(count=6, label="6M", step="month", stepmode="backward"),
+                        dict(count=1, label="1Y", step="year", stepmode="backward"),
+                        dict(count=2, label="2Y", step="year", stepmode="backward"),
+                        dict(step="all", label="All")
+                    ]),
+                    x=0.02,
+                    xanchor="left",
+                    y=1.02,
+                    yanchor="bottom"
+                ),
+                rangeslider=dict(
+                    visible=True
+                ),
+                type="date"
+            )
+            
+            if max_date:
+                start_date = max_date - pd.DateOffset(months=6)
+                xaxis_args['range'] = [start_date, max_date]
+                
+            fig.update_layout(xaxis=xaxis_args)
+
         # Display forecast plot if available
         if 'forecast_plot' in plots:
+            update_fig_layout(plots['forecast_plot'])
             st.plotly_chart(plots['forecast_plot'], use_container_width=True)
         
         # Add expandable box with all forecast parameters and technical results
@@ -354,6 +464,7 @@ def display_forecast_results(model_name: str, forecast_df: pd.DataFrame, metrics
                 try:
                     # Handle different plot types
                     if hasattr(plot_fig, 'show'):  # Plotly figure
+                        update_fig_layout(plot_fig)
                         st.plotly_chart(plot_fig, use_container_width=True)
                     elif hasattr(plot_fig, 'savefig'):  # Matplotlib figure
                         # Special handling for Prophet components plot
