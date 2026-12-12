@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { request, type Dataset, type Module, type Parameters, type Preview, type Quality, type Run, type RunSummary, type Scenario, type Workspace } from "./api";
 import { ErrorNote, Table, format } from "./components";
 import { ForecastChart } from "./forecast-chart";
+import { Timestral } from "./timestral";
 
 const modelOptions = [
   ["seasonal_naive", "Seasonal naive"], ["holt_winters", "Holt-Winters"],
@@ -73,6 +74,8 @@ export function ModulePanel({ module, workspace, datasets, history, onRun }: {
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const params = editor.parameters;
+  const runUsedTimestral = (run?.parameters.models as string[] | undefined)?.includes("timestral");
+  const [timestral, setTimestral] = useState({ size: "5M", enabled: false, confirmed: false });
 
   useEffect(() => {
     let active = true;
@@ -104,10 +107,12 @@ export function ModulePanel({ module, workspace, datasets, history, onRun }: {
     if (!preview) throw new Error("Wait for the dataset to finish loading.");
     if (module === "forecast") {
       const models = form.getAll("models");
+      if (timestral.enabled && timestral.confirmed) models.push("timestral");
       if (!models.length) throw new Error("Select at least one forecasting model.");
       return { module, file: file("file"), date_column: str("file_date_column"),
         value_column: str("file_value_column"), horizon: num("horizon"), models,
-        holidays_country: str("holidays_country") || null };
+        holidays_country: str("holidays_country") || null,
+        timestral_size: timestral.size, timestral_license_confirmed: timestral.confirmed };
     }
     if (module === "capacity") return {
       module, file: file("file"), slot_column: str("file_slot_column"), volume_column: str("file_volume_column"),
@@ -183,6 +188,8 @@ export function ModulePanel({ module, workspace, datasets, history, onRun }: {
               {modelOptions.map(([key, title]) => <label key={key}><input name="models" value={key} type="checkbox"
                 defaultChecked={(params?.models as string[] | undefined)?.includes(key) ?? ["seasonal_naive", "holt_winters", "prophet"].includes(key)} />{title}</label>)}
             </div>
+              <Timestral selectedSize={timestral.size} enabled={timestral.enabled} confirmed={timestral.confirmed}
+                change={(size, enabled, confirmed) => setTimestral({ size, enabled, confirmed })} />
             </fieldset>
           </>}
           {module === "capacity" && <div className="fields">
@@ -222,6 +229,7 @@ export function ModulePanel({ module, workspace, datasets, history, onRun }: {
             <button disabled={busy} onClick={() => {
               setEditor(current => ({ key: current.key + 1, ...item }));
               setQuality(undefined);
+              setTimestral({ size: String(item.parameters.timestral_size ?? "5M"), enabled: false, confirmed: false });
             }}>{item.name}</button>
           </li>)}</ul> : <p>No saved scenarios.</p>}
           <h2>Run history</h2>
@@ -248,7 +256,7 @@ export function ModulePanel({ module, workspace, datasets, history, onRun }: {
           <dt>{label.replaceAll("_", " ")}</dt><dd>{format(value)}</dd></div>)}</dl>
         <div className="row">
           <button disabled={busy} onClick={() => action("Re-running locally…", async () => {
-            const result = await request<Run>(`${base}/runs/${run.id}/rerun`, "POST");
+            const result = await request<Run>(`${base}/runs/${run.id}/rerun?license_confirmed=${timestral.confirmed}`, "POST");
             setRun(result); onRun(result); setStatus("Run saved.");
           })}>Run again</button>
         </div>

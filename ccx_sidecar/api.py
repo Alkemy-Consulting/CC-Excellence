@@ -175,9 +175,14 @@ def create_app(database: Path, token: str) -> FastAPI:
         return Response(render(store.run(workspace, id)), media_type=media_type)
 
     @app.post("/workspaces/{workspace}/runs/{id}/rerun", status_code=201)
-    def rerun(workspace: str, id: str):
+    def rerun(workspace: str, id: str, license_confirmed: bool = False):
         original = store.run(workspace, id)
-        return execute(workspace, original["name"], PARAMS.validate_python(original["parameters"]))
+        parameters = PARAMS.validate_python(original["parameters"])
+        if isinstance(parameters, Forecast) and "timestral" in parameters.models:
+            if not license_confirmed:
+                raise HTTPException(422, "Confirm that your current use of Timestral is permitted by its weights license.")
+            parameters.timestral_license_confirmed = license_confirmed
+        return execute(workspace, original["name"], parameters)
 
     @app.post("/workspaces/{workspace}/scenarios", status_code=201)
     def add_scenario(workspace: str, body: RunRequest):
