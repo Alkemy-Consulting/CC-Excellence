@@ -338,7 +338,7 @@ def render_data_upload_section() -> Tuple[Optional[pd.DataFrame], Optional[str],
             # File format detection
             uploaded_file = st.file_uploader(
                 "Choose a CSV or Excel file",
-                type=['csv', 'xlsx', 'xls'],
+                type=['csv', 'xlsx'],
                 help="Upload your time series data file"
             )
             if uploaded_file:

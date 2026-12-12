@@ -469,8 +469,6 @@ elif st.session_state.get('capacity_results_available', False):
         if 'sl_actual' in capacity_results.columns:
             cols_display.append('sl_actual')
         cols_display.extend(c for c in ['asa_actual', 'abandonment_pct'] if c in capacity_results)
-        if 'asa_actual' in capacity_results.columns:
-            cols_display.append('asa_actual')
         
         # Format the dataframe for better readability
         display_df = capacity_results[cols_display].copy()

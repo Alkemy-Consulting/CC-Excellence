@@ -2,7 +2,7 @@
 # ---------------------------------------------
 # Web App Streamlit per la turnistica CP-SAT (Versione SENZA Solution Callback Live UI)
 # ---------------------------------------------
-# Requisiti: streamlit ortools pandas openpyxl xlsxwriter
+# Requisiti: streamlit ortools pandas openpyxl openpyxl
 
 import io
 import os
@@ -90,7 +90,9 @@ def get_absolute_work_slots_continuous(start: int, tpl: Template, all_slots) -> 
 def parse_uploaded_excel(file, time_col: str, day_cols: List[str], slot_min_hhmm: str, slot_max_hhmm: str):
     # La logica è stata semplificata per gestire file Excel che non hanno righe sopra l'header.
     # Se il file fosse un CSV, servirebbe pd.read_csv. Assumiamo file .xlsx/xls qui.
-    raw = pd.read_excel(file)
+    raw = pd.read_excel(file, header=None)
+    if raw.empty or not day_cols or not set(day_cols) <= set(DAY_MAP):
+        raise ValueError("Provide data and valid weekday codes (LUN to DOM).")
     TIME_COL = time_col; DAY_COLS = day_cols
 
     # Logica semplificata per trovare l'header (Assume che l'header sia una delle prime righe)
@@ -150,6 +152,8 @@ def parse_uploaded_excel(file, time_col: str, day_cols: List[str], slot_min_hhmm
             return s
 
     df[TIME_COL] = df[TIME_COL].apply(_fmt_time)
+    if df[TIME_COL].duplicated().any() or not df[TIME_COL].str.fullmatch(r"(?:[01][0-9]|2[0-3]):(?:00|30)").all():
+        raise ValueError("Use unique half-hour slots in HH:MM format.")
     for c in DAY_COLS:
         df[c] = pd.to_numeric(df[c], errors="coerce").fillna(0).astype(int)
 
@@ -710,9 +714,9 @@ def export_excel(dfs: dict, base_name: str = "Report_Turnistica_Ottimale") -> by
     filename = f"{base_name}_{ts}.xlsx"
     output = io.BytesIO()
     
-    # Utilizza pd.ExcelWriter con xlsxwriter come motore
+    # Utilizza pd.ExcelWriter con openpyxl come motore
     try:
-        with pd.ExcelWriter(output, engine='xlsxwriter') as w:
+        with pd.ExcelWriter(output, engine='openpyxl') as w:
             for sheet_name, df in dfs.items():
                 # Rimuovi caratteri non validi e tronca il nome del foglio
                 safe = "".join(ch if ch not in '[]:*?/\\' else ' ' for ch in sheet_name).strip()[:31]
@@ -819,7 +823,7 @@ with st.sidebar:
 
     # Upload fabbisogno
     st.header("📄 Fabbisogno")
-    uploaded = st.file_uploader("Carica Excel fabbisogno", type=["xlsx","xls"])
+    uploaded = st.file_uploader("Carica Excel fabbisogno", type=["xlsx"])
 
     run_btn = st.button("🚀 Esegui ottimizzazione")
 

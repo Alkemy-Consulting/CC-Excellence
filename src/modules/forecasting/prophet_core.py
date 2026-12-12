@@ -512,7 +512,7 @@ class ProphetForecaster:
                     success=False,
                     error=error_msg,
                     model=None,
-                    raw_forecast=pd.DataFrame(),
+                    raw_forecast=None,
                     metrics={}
                 )
             

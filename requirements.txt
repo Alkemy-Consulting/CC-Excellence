@@ -1,6 +1,6 @@
 # Core dependencies installed first
 numpy>=1.24.0,<2.0
-pandas>=2.0.0
+pandas>=2.2,<3
 scipy>=1.11.0
 
 # Scientific and ML libraries
@@ -14,11 +14,11 @@ prophet>=1.1.4
 pmdarima>=2.0.0,<2.1.0
 
 # Streamlit and UI
-streamlit>=1.28.0
+streamlit>=1.49.1,<2
 plotly>=5.15.0
 
 # Utility libraries
-openpyxl>=3.0.0
+openpyxl>=3.1.5
 ortools>=9.7.0
 simpy>=4.0.1
 reportlab>=4.0.0

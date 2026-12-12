@@ -40,7 +40,7 @@ def generate_sample_data() -> pd.DataFrame:
     weekly_seasonality = 15 * (1 + np.sin(np.arange(len(dates)) * 2 * np.pi / 7))
     
     # Rumore
-    noise = np.random.normal(0, 15, len(dates))
+    noise = np.random.default_rng(42).normal(0, 15, len(dates))
     
     # Combinazione
     volume = trend + annual_seasonality + weekly_seasonality + noise

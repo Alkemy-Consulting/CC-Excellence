@@ -218,7 +218,8 @@ class ErlangCalculator:
                         traffic_intensity, num_agents, aht, patience, answer_time_target
                     )
                     asa = self._erlang_a_asa(traffic_intensity, num_agents, aht, patience)
-                    prob_wait = self.erlang_c_probability(traffic_intensity, num_agents)
+                    prob_wait = 1 - self._erlang_a_metrics(traffic_intensity, num_agents, aht, patience, 0)[0]
+                    occ *= 1 - abandon_rate
                 
                 # Metriche aggiuntive
                 immediate_answer = (1 - prob_wait) * 100
